@@ -1,0 +1,18 @@
+[
+  {"k": "1.1", "f": "Which PPE download edition has the browser UI?", "b": "<b>Web app</b> (e.g. <code>ppe_webapp_py3_4_3_0</code>) — contains <code>requirements.txt</code> and <code>simulator_interface/manage.py</code>."},
+  {"k": "1.2", "f": "Commands to list, activate, and install PPE packages in Anaconda?", "b": "<code>conda info --envs</code> → <code>conda activate ppe_python</code> → <code>conda install --file requirements.txt</code>."},
+  {"k": "1.3", "f": "3 Django commands inside <code>simulator_interface/</code> to launch PPE?", "b": "<code>python manage.py makemigrations simulations</code> → <code>python manage.py migrate</code> → <code>python manage.py runserver</code>."},
+  {"k": "1.3", "f": "Why must you press Ctrl+C only ONCE in the server terminal?", "b": "A single Ctrl+C copies text; a second Ctrl+C kills <code>manage.py runserver</code>."},
+  {"k": "2.1", "f": "PPE Excel CSV component naming rule?", "b": "<code>ComponentType_ComponentName</code> (case-sensitive, e.g. <code>Resistor_load</code>, <code>VoltageSource_acsource</code>), joined by <code>wire</code> cells."},
+  {"k": "2.2", "f": "What goes into 'Directory with circuit files'?", "b": "Your dedicated simulation folder containing the <code>.csv</code> file — NOT <code>simulator_interface</code>."},
+  {"k": "2.2", "f": "Which button checks your uploaded CSV for broken wires or typos?", "b": "<b>Process circuit schematics</b> → wait for <i>'The circuits do not have any detectable errors.'</i>"},
+  {"k": "2.3", "f": "How do you convert RMS voltage to PPE's Peak voltage?", "b": "<code>V_peak = V_rms × √2</code> (120 V → <b>169.7 V</b>; 220 V → <b>311 V</b>)."},
+  {"k": "2.3", "f": "Rule for Integration time step vs Time step of data storage?", "b": "<code>Time step of data storage &gt; Integration time step</code> (e.g. <code>1e-5</code> &gt; <code>1e-6</code>)."},
+  {"k": "3.1", "f": "Polarity rule: Ammeter vs Voltmeter in a clockwise loop?", "b": "<b>Ammeter</b>: points <i>with</i> current (clockwise). <b>Voltmeter</b>: points <i>opposite</i> current (counter-clockwise) with high rating (1000 V)."},
+  {"k": "3.2", "f": "Series 9 V RMS with 2 Ω, 3 Ω, 4 Ω: what are I_peak and V peaks?", "b": "<code>I_peak = 1 × √2 = 1.414 A</code> everywhere; <code>V_load1,2,3</code> peaks scale 2:3:4 (2.83 V, 4.24 V, 5.66 V)."},
+  {"k": "4.1", "f": "Why does the parallel capacitor need <code>Resistor_Cfilter</code>?", "b": "PPE forbids standalone capacitors; a small series ESR resistor prevents singular circuit equations."},
+  {"k": "4.2", "f": "What causes a <code>1e300</code> plot blow-up in the RC rectifier, and how do you fix it?", "b": "<code>τ = R_parasitic × C &lt; Δt</code> (1e-6). Fix: raise <code>Resistor_source</code> from <code>0.01 Ω</code> to <code>0.1 Ω</code>."},
+  {"k": "4.3", "f": "Why set X-Zoom to <code>0.6–0.7</code> at 60 Hz?", "b": "At 60 Hz, 0.1 s displays exactly 6 full AC cycles clearly instead of 60 compressed waves."},
+  {"k": "5.1", "f": "What does adding an Inductor after the diode do?", "b": "Opposes rapid <code>di/dt</code>, acting as a current limiter that cuts the huge initial inrush spike."},
+  {"k": "5.2", "f": "RLC: 1 mH vs 3 mH effect on waveforms?", "b": "<b>3 mH</b> cuts initial <code>isource</code> spike (~1130 → ~530) and shifts phase more, with a slightly slower DC ramp."}
+]

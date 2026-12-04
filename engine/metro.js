@@ -56,7 +56,8 @@ const I18N={
     mode_sc:"The whole guide on one page. Scroll at your own pace.",
     app:"Appearance",app_d:"Auto matches your device's light or dark setting.",auto:"Auto",light:"Light",dark:"Dark",
     anim:"Animations",anim_d:"Moving parts in the visuals. Turn off to keep everything still.",
-    depth:"Exam Depth",depth_d:"Show formal formulas, proofs & edge cases automatically.",
+    depth:"Exam Depth",depth_d:"Show Exam Depth drawers and Go Deeper screens.",
+    checks:"Quick checks",checks_d:"Show in-station ADHD micro-checks, drills & tap-to-predict questions.",
     focus_dim:"Focus dim",focus_dim_d:"Soften surrounding blocks in Scroll mode so one idea stands out.",
     tts_rate:"Read-aloud speed",tts_rate_d:"Adjust spoken read-aloud pace.",
     listen:"Listen",stop_listen:"Stop",
@@ -81,7 +82,8 @@ const I18N={
     mode_sc:"Seluruh panduan dalam satu halaman. Gulir sesuai ritme Anda.",
     app:"Tampilan",app_d:"Otomatis mengikuti tema terang atau gelap perangkat.",auto:"Otomatis",light:"Terang",dark:"Gelap",
     anim:"Animasi",anim_d:"Gerakan pada visual. Matikan agar tetap diam.",
-    depth:"Kedalaman Ujian",depth_d:"Tampilkan rumus resmi, pembuktian, dan kasus tepi otomatis.",
+    depth:"Kedalaman Ujian",depth_d:"Tampilkan laci Kedalaman Ujian dan layar Bahas Lebih Dalam.",
+    checks:"Latihan singkat",checks_d:"Tampilkan latihan singkat ADHD, drill & pertanyaan prediksi di tiap stasiun.",
     focus_dim:"Mode fokus",focus_dim_d:"Redupkan blok lain di mode Gulir agar satu ide menonjol.",
     tts_rate:"Kecepatan suara",tts_rate_d:"Atur kecepatan baca lantang.",
     listen:"Dengarkan",stop_listen:"Berhenti",
@@ -127,6 +129,12 @@ function applyDepth(on){
   $$(".btn-depth").forEach(b=>b.setAttribute("aria-checked",String(depthOn)));
   $$("details.depth").forEach(d=>{d.open=depthOn});
   document.dispatchEvent(new CustomEvent("depthchange",{detail:depthOn}));
+}
+let checksOn=store.get("checks","on")!=="off";
+function applyChecks(on){
+  checksOn=!!on;store.set("checks",checksOn?"on":"off");root.dataset.checks=checksOn?"on":"off";
+  $$(".btn-checks").forEach(b=>b.setAttribute("aria-checked",String(checksOn)));
+  document.dispatchEvent(new CustomEvent("checkschange",{detail:checksOn}));
 }
 let focusDim=!!store.get("focusDim",false);
 function updateFocusDim(){
@@ -214,6 +222,7 @@ top.innerHTML=`<div class="topbar-in glass">
  <button class="tb-btn btn-side" type="button" title="Show or hide the sidebar" aria-label="Show or hide the sidebar">${ic("sidebar")}</button>
  <div class="crumb" aria-live="polite"><i class="dot"></i><span class="t"><span class="p"></span><span class="c">${G.title}</span></span></div>
  <button class="tb-btn tb-depth btn-depth" type="button" role="switch" aria-checked="false" title="Show or hide Exam Depth details" aria-label="Exam Depth">${ic("layers")}<span class="lbl">Exam Depth</span></button>
+ <button class="tb-btn tb-checks btn-checks" type="button" role="switch" aria-checked="true" title="Show or hide ADHD quick checks" aria-label="Quick checks">${ic("check")}<span class="lbl">Quick checks</span></button>
  <button class="tb-btn tb-aa" type="button" aria-haspopup="dialog" aria-label="Fonts" title="Load your own font">Aa<span class="lbl">Font</span></button><button class="tb-btn tb-fs fs-btn" type="button" aria-label="Full screen" title="Full screen" hidden><svg class="ic fs-on" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="ic fs-off" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg><span class="lbl">Full screen</span></button>
  <button class="switch btn-motion" type="button" role="switch" aria-checked="true" aria-label="Animations"><span class="lbl">Animations</span><span class="tr"></span></button>
  <div class="seg seg-theme" role="group" aria-label="Appearance">
@@ -228,6 +237,7 @@ if(store.get("side","shown")==="hidden")root.classList.add("side-hidden");
 if(!matchMedia("(min-width:1100px)").matches) $(".btn-side",top).hidden=true;
 matchMedia("(min-width:1100px)").addEventListener?.("change",e=>{$(".btn-side",top).hidden=!e.matches});
 $(".btn-depth",top).addEventListener("click",()=>applyDepth(!depthOn));
+$(".btn-checks",top).addEventListener("click",()=>applyChecks(!checksOn));
 $(".btn-motion",top).addEventListener("click",()=>applyMotion(motionOn()?"off":"on"));
 const TH=["auto","light","dark"],compactBar=matchMedia("(max-width:600px)");
 $$(".seg-theme button",top).forEach(b=>b.addEventListener("click",()=>{
@@ -284,6 +294,8 @@ opt.innerHTML=`<div class="grab" aria-hidden="true"></div><div class="op-head"><
    <div class="segc op-lang" role="group" aria-label="Language"><button type="button" data-l="en">English</button><button type="button" data-l="id">Indonesia</button></div></div>
   <div class="op-item op-inline"><div class="op-l"><b data-tr="depth">${t("depth")}</b><span data-tr="depth_d">${t("depth_d")}</span></div>
    <button class="switch btn-depth" type="button" role="switch" aria-label="Exam Depth"><span class="tr"></span></button></div>
+  <div class="op-item op-inline"><div class="op-l"><b data-tr="checks">${t("checks")}</b><span data-tr="checks_d">${t("checks_d")}</span></div>
+   <button class="switch btn-checks" type="button" role="switch" aria-label="Quick checks"><span class="tr"></span></button></div>
   <div class="op-item op-inline"><div class="op-l"><b data-tr="focus_dim">${t("focus_dim")}</b><span data-tr="focus_dim_d">${t("focus_dim_d")}</span></div>
    <button class="switch btn-focus" type="button" role="switch" aria-label="Focus dim"><span class="tr"></span></button></div>
   <div class="op-item op-tts"${ttsSupported?"":" hidden"}><div class="op-l"><b data-tr="tts_rate">${t("tts_rate")}</b><span data-tr="tts_rate_d">${t("tts_rate_d")}</span></div>
@@ -302,6 +314,7 @@ function paintOpt(){$$(".op-mode button",opt).forEach(b=>b.setAttribute("aria-pr
   $$(".op-lang button",opt).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===lang)));
   $$(".op-tts-rate button",opt).forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.r===ttsRate)));
   $$(".btn-depth",opt).forEach(b=>b.setAttribute("aria-checked",String(depthOn)));
+  $$(".btn-checks",opt).forEach(b=>b.setAttribute("aria-checked",String(checksOn)));
   $$(".btn-focus",opt).forEach(b=>b.setAttribute("aria-checked",String(focusDim)));
   $$("[data-tr]",opt).forEach(el=>{el.textContent=t(el.dataset.tr)});
   const hasOff=!!window.GUIDE_I18N||$$("[data-id]").length>0;
@@ -317,6 +330,7 @@ $$(".op-mode button",opt).forEach(b=>b.addEventListener("click",()=>{const X=win
 $$(".op-theme button",opt).forEach(b=>b.addEventListener("click",()=>{applyTheme(b.dataset.t);paintOpt()}));
 $$(".op-lang button",opt).forEach(b=>b.addEventListener("click",()=>{applyLang(b.dataset.l);paintOpt()}));
 $(".btn-depth",opt).addEventListener("click",()=>{applyDepth(!depthOn);paintOpt()});
+$(".btn-checks",opt).addEventListener("click",()=>{applyChecks(!checksOn);paintOpt()});
 $(".btn-focus",opt).addEventListener("click",()=>{applyFocusDim(!focusDim);paintOpt()});
 $$(".op-tts-rate button",opt).forEach(b=>b.addEventListener("click",()=>{ttsRate=+b.dataset.r||1;store.set("ttsRate",ttsRate);paintOpt()}));
 $(".btn-motion",opt).addEventListener("click",()=>applyMotion(motionOn()?"off":"on"));
@@ -990,7 +1004,7 @@ phoneMQ.addEventListener?.("change",fitAll);window.addEventListener("orientation
 document.addEventListener("visualstep",e=>{const s=e.target.querySelector?.(".viz-stage svg");if(s&&(!s.closest(".kit")||s.closest(".kit-diagram"))){fitSvgText(s);setTimeout(()=>fitSvgText(s),700)}});
 
 /* ---------- boot ---------- */
-applyTheme(theme);applyMotion(motion);applyDepth(depthOn);applyFocusDim(focusDim);paintProgress();swipeHints();
+applyTheme(theme);applyMotion(motion);applyDepth(depthOn);applyChecks(checksOn);applyFocusDim(focusDim);paintProgress();swipeHints();
 $$("input[type=range]").forEach(rangeFill);
 /* gentle settle-in for content blocks (always visible; only position eases) */
 const rvo=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");rvo.unobserve(e.target)}}),{rootMargin:"0px 0px -6% 0px"});
@@ -1456,6 +1470,6 @@ function applyLang(l){
 if(lang!==origLang)requestAnimationFrame(()=>applyLang(lang));
 
 window.Engine={$,$$,h,ic,store,flow,stepper,segc,segSet,rangeFill,sorter,drills:DRILLS,watch,tickers,motionOn,markDone:id=>Engine_markDone(id),isDone:id=>done.has(id),visible,
-  openSheet,openOptions,applyTheme,getTheme:()=>theme,applyMotion,applyDepth,applyFocusDim,speakScope,stopSpeak,ttsSupported,addWeak,clearWeak,applyLang,getLang:()=>lang,t,showToast,lineVars,chapters,parts,counted,fitAll,paintProgress,phoneMQ,math:formatMath,alignMath,renderInlineMath,ROLE_MAP,roleColor};
+  openSheet,openOptions,applyTheme,getTheme:()=>theme,applyMotion,applyDepth,applyChecks,getDepth:()=>depthOn,getChecks:()=>checksOn,applyFocusDim,speakScope,stopSpeak,ttsSupported,addWeak,clearWeak,applyLang,getLang:()=>lang,t,showToast,lineVars,chapters,parts,counted,fitAll,paintProgress,phoneMQ,math:formatMath,alignMath,renderInlineMath,ROLE_MAP,roleColor};
 document.dispatchEvent(new Event("engine-ready"));
 })();

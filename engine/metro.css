@@ -1439,13 +1439,13 @@ h4+.lead{margin-top:.2em}
 .tb-opt{display:none;align-items:center;gap:7px;min-height:40px;padding:0 14px 0 11px;border-radius:999px;border:2px solid var(--ink);background:var(--surface);color:var(--head);font:650 15px var(--font);box-shadow:0 2px 0 var(--ink);cursor:pointer;flex:none}
 .tb-opt .ic{width:18px;height:18px}
 .tb-opt:active{transform:translateY(2px);box-shadow:none}
-.tb-mode,.tb-depth{width:auto;min-width:42px;gap:7px;padding:0 10px;border-radius:999px}
-.tb-mode .lbl,.tb-depth .lbl{display:none;font:600 14px var(--font)}
+.tb-mode,.tb-depth,.tb-checks{width:auto;min-width:42px;gap:7px;padding:0 10px;border-radius:999px}
+.tb-mode .lbl,.tb-depth .lbl,.tb-checks .lbl{display:none;font:600 14px var(--font)}
 @media (min-width:761px){
-  .tb-mode .lbl,.tb-depth .lbl{display:inline}
+  .tb-mode .lbl,.tb-depth .lbl,.tb-checks .lbl{display:inline}
 }
 @media (max-width:760px){
-  .topbar .tb-mode,.topbar .tb-depth,.topbar .tb-aa,.topbar .btn-motion,.topbar .seg-theme{display:none!important}
+  .topbar .tb-mode,.topbar .tb-depth,.topbar .tb-checks,.topbar .tb-aa,.topbar .btn-motion,.topbar .seg-theme{display:none!important}
   .tb-opt{display:inline-flex}
   .topbar-in{padding:5px 5px 5px 12px}
   .crumb{font-size:15px}
@@ -2065,7 +2065,14 @@ html[data-motion="off"] .k-tree-draw{stroke-dasharray:none}
    ===================================================================== */
 .boot-skip{margin:6px 0 0;font:500 12.5px var(--font);color:var(--text-3)}
 .boot.picking .boot-skip{display:none}
-.tb-depth[aria-checked="true"]{background:color-mix(in srgb,var(--pc,var(--accent)) 16%,var(--surface));color:var(--pc,var(--accent-ink));box-shadow:inset 0 0 0 1.5px var(--pc,var(--accent))}
+.tb-depth[aria-checked="true"],.tb-checks[aria-checked="true"]{background:color-mix(in srgb,var(--pc,var(--accent)) 16%,var(--surface));color:var(--pc,var(--accent-ink));box-shadow:inset 0 0 0 1.5px var(--pc,var(--accent))}
+:root[data-depth="off"] details.depth,
+:root[data-depth="off"] .beat:has(> details.depth):not(:has(.viz,.eq,.tbl-wrap,.nameit,.mcheck,.drill)){display:none!important}
+:root[data-checks="off"] .mcheck,
+:root[data-checks="off"] .predict,
+:root[data-checks="off"] .kw-hot,
+:root[data-checks="off"] .beat:has(> .mcheck):not(:has(.viz,.eq,.tbl-wrap,.nameit,.depth)),
+:root[data-checks="off"] .beat:has(> .drill):not(:has(.viz,.eq,.tbl-wrap,.nameit,.depth)){display:none!important}
 .ch-head .effort{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--sep-strong);color:var(--text-2);font:600 12px var(--font);text-transform:none;letter-spacing:-.005em}
 .ch-tts{grid-column:2;justify-self:start;margin-top:8px;min-height:40px;padding:0 14px;font-size:14px;border:1.5px solid var(--sep-strong);background:var(--surface)}
 .ex-card.title .ch-tts{display:none}

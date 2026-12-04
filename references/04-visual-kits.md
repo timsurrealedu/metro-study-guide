@@ -57,6 +57,8 @@ Across `graph`, `diagram`, `flow`, `cycle`, `timeline`, `bars`, and `tree`, item
 | A worked solution | `derive` | Maths, physics and chemistry calculations, accounting |
 | Close reading of a text | `annotate` | English poems and prose, history sources, civics articles (UUD), scripture |
 | A labelled picture whose parts light up | `diagram` | Cells, organs, circuits, a free-body diagram, a map, a timeline image |
+| Real software UI / lab workflow screenshots | `gui` | Anaconda, Excel, IDE/terminal steps, circuit simulators |
+| Classroom whiteboard / annotated slide captures | `board` | Hand-drawn derivations, live pen annotations, chalkboard diagrams |
 | Anything else | custom ([05](05-custom-visuals.md)) | A one-off animation |
 
 ## Options every kit takes
@@ -395,6 +397,43 @@ Kit.dag("k-expr-dag", {
 
 - `Kit.trim(id, { items, target, eps })`: interactive `MERGE-LISTS` + `TRIM(L, δ)` simulator with live `ε` slider and error-bound chips.
 - `Kit.venn(id, { steps })`: Complexity Class Venn diagram (`P`, `NP`, `NPC = NP ∩ NP-hard`, `NP-hard`) with an interactive `P ≠ NP` ↔ `P = NP` collapse toggle.
+
+## Kit.gui & Kit.board — grounded UI & whiteboard walkthroughs
+
+```js
+Kit.gui("k-1-1", {
+  alt: "Open Anaconda Prompt and activate environment.",
+  frames: {
+    f1: { img: "assets/gui-001.webp", w: 1280, h: 720, app: "Anaconda Prompt" }
+  },
+  steps: [
+    {
+      frame: "f1",
+      t: "Activate power environment",
+      d: "Run the activate command before launching manage.py.",
+      cmd: "conda activate ppe",
+      zoom: [80, 120, 640, 420],
+      marks: [
+        { kind: "box", n: 1, x: 140, y: 210, w: 320, h: 48, label: "conda activate ppe", role: "v" },
+        { kind: "click", n: 2, x: 520, y: 234, label: "Press Enter", role: "c" }
+      ],
+      hotspot: {
+        q: "Click the prompt line where the environment is activated.",
+        target: [140, 210, 320, 48],
+        ok: "Correct — activate the environment first.",
+        hint: "Look inside the terminal window."
+      }
+    }
+  ]
+});
+```
+
+| Field | Meaning |
+|---|---|
+| `frames` | `{ fid: { img, w, h, app? } }`: WebP (`<= 1280px`) assets inlined into `window.ASSETS` by `build.py`. |
+| `marks[]` | Normalized `0..1000` overlays: `box`, `type` (`value?`), `highlight` (`x, y, w, h`), `circle` (`x, y, r`), `click` (`x, y`), `arrow` (`from: [x,y], to: [x,y]`), plus `label`, `n`, `role`. Keep all marks inside `[12, 988]` to pass `check.py`'s edge-clip guard. |
+| `zoom`, `cmd`, `hotspot`, `compare` | Optional `[x, y, w, h]` auto-zoom box, copyable `$ cmd` chip, interactive click-the-UI `hotspot` challenge, and draggable Before/After `compare` slider. Mobile supports pinch/button zoom (`1×–4×`) and live `Expand` modal. |
+| QA tools | Run `tools/check.py` (0 errors/warnings) and `tools/audit_marks.py` (close-up crops + pixel-std blank-box check) before `tools/build.py`. |
 
 ---
 

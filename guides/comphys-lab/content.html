@@ -1,0 +1,468 @@
+<!-- Computational Physics Lab · Metro Engine v2.0 + Walkthrough Engine -->
+
+<section class="part" data-part="1" data-title="PPE &amp; Anaconda Setup" data-kicker="Line 1"
+  data-eyebrow="Line 1 · PPE &amp; Anaconda Setup"
+  data-lede="Install Python Power Electronics (Web App), isolate its dependencies in Conda, migrate the database, and launch the browser server.">
+
+<article class="chapter" id="c1-1" data-n="1.1" data-short="Install &amp; Folders" data-title="Download PPE Web App &amp; Folder Layout" data-tag="Setup">
+  <p class="bigidea">Download the Web App edition of Python Power Electronics and keep your simulation CSV folders separate from the Django server folder.</p>
+  <div class="beat"><h3 data-eb="See it first">PPE Download &amp; Extracted Folders</h3>
+    <p class="lead">Step through the exact download choice and folder structure shown in Lab 1.</p>
+    <div class="viz" id="k-1-1"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Name it">Core setup pieces</h3>
+    <div class="nameit">
+      <span class="nameit-badge">Name it</span>
+      <b>ppe_webapp_py3</b>
+      <span class="nameit-d">The Django-based web edition containing <code>requirements.txt</code> at root and <code>manage.py</code> inside <code>simulator_interface/</code>.</span>
+    </div>
+    <div class="callout eg"><b>Clean folder rule</b><div>Create a separate <code>simulation/&lt;topic&gt;/</code> directory for your Excel CSV circuits so they never mix with <code>simulator_interface/</code>.</div></div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Folder &amp; file reference</h3>
+    <details class="depth">
+      <summary><b>What each extracted folder does</b></summary>
+      <div class="depth-body">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Path</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>requirements.txt</code></td><td>Pinned Python 3.7, Django, NumPy, Matplotlib, and PyQt libraries installed via Conda.</td></tr>
+            <tr><td><code>simulator_interface/manage.py</code></td><td>Django entry point used for <code>makemigrations</code>, <code>migrate</code>, and <code>runserver</code>.</td></tr>
+            <tr><td><code>simulation/&lt;lab_name&gt;/</code></td><td>Your working directory where circuit <code>.csv</code> files and exported plot <code>.png</code>s live.</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Downloading the Command Line edition</b><div>Version 3.1.1 Command Line has no browser UI. Always pick the <b>Web app</b> archive (e.g. Version 4.3.0 Web app).</div></div>
+  </div>
+</article>
+
+<article class="chapter" id="c1-2" data-n="1.2" data-short="Conda &amp; Packages" data-title="Create Conda Environment &amp; Install Requirements" data-tag="Setup">
+  <p class="bigidea">Isolate PPE in its own Conda environment so its pinned older libraries never break your other Python courses.</p>
+  <div class="beat"><h3 data-eb="See it first">Anaconda Prompt Walkthrough</h3>
+    <p class="lead">Follow the exact terminal commands to list, activate, and install PPE dependencies.</p>
+    <div class="viz" id="k-1-2"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Practice">Order the Conda setup commands</h3>
+    <p class="lead">Arrange these 4 terminal steps from creating the environment to installing packages.</p>
+    <div class="drill order" id="dr-1-2">
+      <p><code>conda create -n ppe_python</code></p>
+      <p><code>conda activate ppe_python</code></p>
+      <p><code>cd D:\...\ppe_webapp_py3_4_3_0</code></p>
+      <p><code>conda install --file requirements.txt</code></p>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">All Conda commands</h3>
+    <details class="depth">
+      <summary><b>Complete Conda command reference</b></summary>
+      <div class="depth-body">
+        <ul>
+          <li><code>conda create -n ppe_python</code> — create isolated environment once.</li>
+          <li><code>conda info --envs</code> — list all existing environments on your machine.</li>
+          <li><code>conda activate ppe_python</code> — switch prompt from <code>(base)</code> to <code>(ppe_python)</code>.</li>
+          <li><code>D:</code> then <code>cd &lt;ppe_webapp_path&gt;</code> — switch drive letter first on Windows before <code>cd</code>.</li>
+          <li><code>conda install --file requirements.txt</code> — install all pinned libraries, then press <code>y</code>.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Forgetting drive switch on Windows</b><div>Typing <code>cd D:\...</code> while on <code>C:\</code> silently stays on C:. Type <code>D:</code> first, then <code>cd</code>.</div></div>
+  </div>
+</article>
+
+<article class="chapter" id="c1-3" data-n="1.3" data-short="Migrate &amp; Server" data-title="Initialize Database &amp; Launch PPE Server" data-tag="Setup">
+  <p class="bigidea">Inside <code>simulator_interface/</code>, migrate the SQLite database once, then run the local Django server at <code>127.0.0.1:8000</code>.</p>
+  <div class="beat"><h3 data-eb="See it first">Migrate &amp; Launch Browser UI</h3>
+    <p class="lead">Run the three <code>manage.py</code> commands and click the right tab in Chrome.</p>
+    <div class="viz" id="k-1-3"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Quick check">Keep the server alive</h3>
+    <div class="mcheck" data-id="mc-1-3">
+      <div class="mc-q">You see <code>http://127.0.0.1:8000/</code> in Anaconda Prompt. What happens if you press Ctrl+C twice?</div>
+      <div class="mc-opts">
+        <button type="button" data-ok="1" data-why="First Ctrl+C copies/interrupts; the second Ctrl+C terminates the Django web server.">It kills the PPE web server</button>
+        <button type="button" data-why="Pressing Ctrl+C twice sends SIGINT and shuts down manage.py runserver.">It opens Google Chrome faster</button>
+      </div>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Daily startup vs one-time setup</h3>
+    <details class="depth">
+      <summary><b>Which commands run once vs every lab</b></summary>
+      <div class="depth-body">
+        <p><b>One-time database init:</b> <code>python manage.py makemigrations simulations</code> then <code>python manage.py migrate</code>.</p>
+        <p><b>Every lab session:</b> <code>conda activate ppe_python</code> → <code>cd ...\simulator_interface</code> → <code>python manage.py runserver</code>.</p>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Running manage.py from the wrong folder</b><div><code>manage.py</code> lives inside <code>simulator_interface/</code>, not the outer <code>ppe_webapp</code> folder.</div></div>
+  </div>
+</article>
+</section>
+
+<section class="part" data-part="2" data-title="First Circuit Sim" data-kicker="Line 2"
+  data-eyebrow="Line 2 · First Circuit Sim"
+  data-lede="Draw a circuit schematic in Excel CSV, configure simulation time steps, validate wiring, enter peak AC values, and plot 6 cycles.">
+
+<article class="chapter" id="c2-1" data-n="2.1" data-short="Excel CSV Rules" data-title="Draw Circuit Topology in Excel CSV" data-tag="Circuit CSV">
+  <p class="bigidea">PPE reads your circuit directly from a spreadsheet grid where components follow <code>ComponentType_ComponentName</code> and wires connect every cell.</p>
+  <div class="beat"><h3 data-eb="See it first">Inspecting <code>resistor_ckt.csv</code></h3>
+    <p class="lead">See how each cell in Excel maps to a source, resistor, meter, or connecting wire.</p>
+    <div class="viz" id="k-2-1"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Match it">PPE CSV Naming Rules</h3>
+    <p class="lead">Pair each circuit element with its exact PPE spreadsheet prefix.</p>
+    <div class="drill match" id="dr-2-1">
+      <p><b><code>VoltageSource_acsource</code></b> AC voltage supply cell</p>
+      <p><b><code>Resistor_feeder</code></b> Small internal/parasitic wire resistance</p>
+      <p><b><code>Ammeter_load</code></b> Series current meter in load branch</p>
+      <p><b><code>Voltmeter_load</code></b> Parallel voltage meter across load</p>
+      <p><b><code>wire</code></b> Conducting connection between cells</p>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Why internal resistance matters</h3>
+    <details class="depth">
+      <summary><b>Role of <code>Resistor_feeder</code></b></summary>
+      <div class="depth-body">
+        <p>Real wires and sources have tiny parasitic resistance (e.g. <code>0.01 Ω</code>). Adding <code>Resistor_feeder</code> prevents ideal voltage-source short circuits and lets Ohm's law hold cleanly.</p>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Saving as .xlsx instead of .csv</b><div>PPE only parses comma-separated <code>.csv</code> files. Always check the file extension before uploading.</div></div>
+  </div>
+</article>
+
+<article class="chapter" id="c2-2" data-n="2.2" data-short="Upload &amp; Validate" data-title="Create Simulation &amp; Process Schematics" data-tag="PPE Workflow">
+  <p class="bigidea">Create the simulation with your CSV folder as the working directory, upload the schematic, and run <b>Process circuit schematics</b> before editing parameters.</p>
+  <div class="beat"><h3 data-eb="See it first">Create Simulation → Upload → Validate</h3>
+    <p class="lead">Walk through the exact PPE screens and find the schematic validation button.</p>
+    <div class="viz" id="k-2-2"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Quick check">Working directory check</h3>
+    <div class="mcheck" data-id="mc-2-2">
+      <div class="mc-q">What path belongs in <b>Directory with circuit files</b> on the Create Simulation form?</div>
+      <div class="mc-opts">
+        <button type="button" data-ok="1" data-why="PPE reads your .csv schematic and writes exported plot PNGs into this folder.">Your circuit folder containing the .csv file</button>
+        <button type="button" data-why="simulator_interface is only for manage.py runserver, not your circuit files.">The simulator_interface server folder</button>
+      </div>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Time step rules</h3>
+    <details class="depth">
+      <summary><b>Integration vs Data Storage time steps</b></summary>
+      <div class="depth-body">
+        <p>Keep <b>Integration time step</b> at <code>1e-6</code> s. Set <b>Time step of data storage</b> larger (e.g. <code>1e-5</code> s) so the file saves every 10 solver steps without bloating disk I/O.</p>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Skipping Process circuit schematics</b><div>If you upload a CSV and go straight back to the main page without clicking <b>Process circuit schematics</b>, PPE will not extract components.</div></div>
+  </div>
+</article>
+
+<article class="chapter" id="c2-3" data-n="2.3" data-short="Params &amp; AC Plot" data-title="Edit Parameters, Polarity &amp; Plot AC Wave" data-tag="PPE Workflow">
+  <p class="bigidea">Convert RMS voltage to peak (<span class="m">V_{\text{peak}} = V_{\text{rms}}\sqrt{2}</span>), set meter polarity, and zoom <code>0.6–0.7</code> s to inspect 6 clean AC cycles.</p>
+  <div class="beat"><h3 data-eb="See it first">Edit Parameters &amp; Plot Output</h3>
+    <p class="lead">Follow the parameter edits and multi-step plot setup in PPE.</p>
+    <div class="viz" id="k-2-3"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Formula">RMS to Peak &amp; Load Resistance</h3>
+    <p>PPE's <code>VoltageSource</code> expects peak amplitude, and a rated load gives resistance via <span class="m">R = V^2 / P</span>.</p>
+    <div class="eq">[[V_{\text{peak}}|r]] = [[V_{\text{rms}}|v]] \times \sqrt{2} \qquad [[R_{\text{load}}|c]] = \frac{V_{\text{rms}}^2}{P_{\text{load}}}
+      <small>For a 120 V, 100 W bulb at 60 Hz: V_peak = 120 × √2 ≈ 169.7 V, R_load = 120² / 100 = 144 Ω.</small>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Quick check">Peak voltage check</h3>
+    <div class="mcheck" data-id="mc-2-3">
+      <div class="mc-q">For a 120 V RMS AC source, what Peak voltage must you enter in <code>VoltageSource</code>?</div>
+      <div class="mc-opts">
+        <button type="button" data-ok="1" data-why="PPE expects peak amplitude: V_peak = 120 × √2 ≈ 169.7 V.">169.7 V (120 × √2)</button>
+        <button type="button" data-why="120 V is RMS; entering it directly under-drives the circuit by √2.">120.0 V</button>
+      </div>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">All parameter values for Lab 2</h3>
+    <details class="depth">
+      <summary><b>Lab 2 parameter checklist</b></summary>
+      <div class="depth-body">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Component</th><th>Parameter</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td><code>VoltageSource_acsource</code></td><td>Peak voltage / Freq / Polarity</td><td><code>169.7</code> V / <code>60</code> Hz / <code>8A</code> (upward)</td></tr>
+            <tr><td><code>Resistor_feeder</code></td><td>Resistor value</td><td><code>0.01</code> Ω</td></tr>
+            <tr><td><code>Resistor_load</code></td><td>Resistor value</td><td><code>144.0</code> Ω</td></tr>
+            <tr><td><code>Ammeter_load</code></td><td>Positive polarity towards</td><td><code>6K</code> (with clockwise current)</td></tr>
+            <tr><td><code>Voltmeter_load</code></td><td>Voltage rating / Polarity</td><td><code>1000</code> V / <code>6G</code> (opposite current)</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Entering 120 V instead of 169.7 V</b><div>Entering RMS directly makes your simulated amplitude √2× too small. Always multiply by √2.</div></div>
+  </div>
+</article>
+</section>
+
+<section class="part" data-part="3" data-title="Series Resistors" data-kicker="Line 3"
+  data-eyebrow="Line 3 · Series Resistors"
+  data-lede="Verify Kirchhoff's laws and Ohm's law on a 3-resistor series loop (2 Ω, 3 Ω, 4 Ω) with 4 ammeters and 3 voltmeters.">
+
+<article class="chapter" id="c3-1" data-n="3.1" data-short="Series CSV &amp; Polarity" data-title="Series Circuit CSV &amp; Cell-Coordinate Polarity" data-tag="Series">
+  <p class="bigidea">Place three resistors in one loop, then check your Excel cell coordinates side by side with PPE so every meter points the right way.</p>
+  <div class="beat"><h3 data-eb="See it first">Series CSV &amp; Polarity Lookup</h3>
+    <p class="lead">Inspect <code>rckt_series.csv</code> and match PPE's <b>Positive polarity towards</b> box to Excel cells.</p>
+    <div class="viz" id="k-3-1"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Quick check">Polarity direction rule</h3>
+    <div class="mcheck" data-id="mc-3-1">
+      <div class="mc-q">Current flows clockwise through <code>Resistor_load1</code>. Which direction must <code>Voltmeter_load1</code>'s positive polarity point?</div>
+      <div class="mc-opts">
+        <button type="button" data-ok="1" data-why="Reversing voltmeter polarity against current keeps the measured voltage drop positive.">Opposite to current (counter-clockwise)</button>
+        <button type="button" data-why="Pointing with current flips the voltmeter sign negative.">Same direction as current (clockwise)</button>
+      </div>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Lab 3 series components</h3>
+    <details class="depth">
+      <summary><b>Component positions &amp; values</b></summary>
+      <div class="depth-body">
+        <ul>
+          <li><code>VoltageSource_acsource</code>: <code>9 × √2 = 12.728</code> V peak, <code>60</code> Hz, polarity <code>7A</code>.</li>
+          <li><code>Resistor_source</code>: <code>0.01</code> Ω (parasitic).</li>
+          <li><code>Resistor_load1</code> = <code>2</code> Ω, <code>Resistor_load2</code> = <code>3</code> Ω, <code>Resistor_load3</code> = <code>4</code> Ω.</li>
+          <li>All 3 Voltmeters: rating <code>1000</code> V, polarity opposite clockwise flow.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Forgetting Resistor_source = 0.01 Ω</b><div>Leaving <code>Resistor_source</code> at default <code>100 Ω</code> wrecks your total resistance and drops current far below 1 A.</div></div>
+  </div>
+</article>
+
+<article class="chapter" id="c3-2" data-n="3.2" data-short="Ohm's Law Plots" data-title="Multi-Waveform Plots &amp; Ohm's Law Check" data-tag="Series">
+  <p class="bigidea">Plot all 4 currents together and all 3 load voltages together: currents overlap at <span class="m">1.414\text{ A}</span> peak while voltages split in a 2:3:4 ratio.</p>
+  <div class="beat"><h3 data-eb="See it first">Multi-Waveform Plots &amp; Results</h3>
+    <p class="lead">Step through the two plot groups and verify why the curves overlap or scale.</p>
+    <div class="viz" id="k-3-2"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Formula">Series current &amp; voltage divider</h3>
+    <p>Total resistance <span class="m">R_{\text{eq}} = 2 + 3 + 4 = 9\,\Omega</span> gives <span class="m">I_{\text{rms}} = 9 / 9 = 1\text{ A}</span>.</p>
+    <div class="eq">[[I_{\text{peak}}|r]] = \frac{9\,\text{V}}{9\,\Omega}\sqrt{2} \approx 1.414\,\text{A} \qquad [[V_{k,\text{peak}}|c]] = I_{\text{peak}} \cdot R_k
+      <small>V_1, V_2, V_3 peaks are 2√2 ≈ 2.83 V, 3√2 ≈ 4.24 V, and 4√2 ≈ 5.66 V.</small>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Quick check">Series current check</h3>
+    <div class="mcheck" data-id="mc-3-2">
+      <div class="mc-q">Why do all 4 ammeter curves (<code>Iload_1..3</code> and <code>Isource</code>) overlap on the Current plot?</div>
+      <div class="mc-opts">
+        <button type="button" data-ok="1" data-why="In a single series loop, current has only one path so I_1 = I_2 = I_3 = I_source.">Series current is identical everywhere</button>
+        <button type="button" data-why="Voltages split across resistors in 2:3:4 ratio, not currents.">Because all 3 resistors have equal ohms</button>
+      </div>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Why X-Zoom 0.6–0.7 shows 6 waves</h3>
+    <details class="depth">
+      <summary><b>60 Hz cycle math</b></summary>
+      <div class="depth-body">
+        <p>At <code>60 Hz</code>, one full period is <code>1/60 s</code>. A <code>0.1 s</code> window (<code>0.6</code> to <code>0.7</code>) therefore displays <code>60 × 0.1 = 6</code> complete peaks and troughs cleanly.</p>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Comparing RMS math to Peak plot</b><div>If you expect 1 A and 2/3/4 V on the graph, remember the AC plot shows peak values (× √2): 1.414 A and 2.83 / 4.24 / 5.66 V.</div></div>
+  </div>
+</article>
+</section>
+
+<section class="part" data-part="4" data-title="RC Rectifier &amp; Stability" data-kicker="Line 4"
+  data-eyebrow="Line 4 · RC Rectifier &amp; Stability"
+  data-lede="Build a half-wave diode + parallel capacitor rectifier, fix the 1e300 numerical blow-up, and tune capacitance for flat DC.">
+
+<article class="chapter" id="c4-1" data-n="4.1" data-short="Diode + Cap Topology" data-title="RC Rectifier Topology &amp; Parasitic ESR" data-tag="RC Rectifier">
+  <p class="bigidea">A diode clips the negative AC half-cycle, and a parallel capacitor smooths the pulses — but PPE requires a small series resistor on the capacitor branch.</p>
+  <div class="beat"><h3 data-eb="See it first">RC Rectifier Slide &amp; CSV Rules</h3>
+    <p class="lead">Inspect the exact capacitor branch layout and lecturer rules from Lab 4.</p>
+    <div class="viz" id="k-4-1"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Quick check">Why add Resistor_Cfilter?</h3>
+    <div class="mcheck" data-id="mc-4-1">
+      <div class="mc-q">Why can't you place <code>Capacitor_filter</code> in parallel without <code>Resistor_Cfilter</code> in series with it?</div>
+      <div class="mc-opts">
+        <button type="button" data-ok="1" data-why="PPE forbids standalone capacitors with zero resistance; the series resistor models ESR and keeps the solver non-singular.">PPE forbids standalone capacitors without series resistance</button>
+        <button type="button" data-why="Resistors do not block negative voltage; the diode handles rectification.">To block negative AC voltage</button>
+      </div>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Lab 4 base parameters</h3>
+    <details class="depth">
+      <summary><b>Initial RC rectifier settings (220 V / 50 Hz)</b></summary>
+      <div class="depth-body">
+        <ul>
+          <li><code>VoltageSource</code>: <code>220 × √2 ≈ 311</code> V peak, <code>50</code> Hz.</li>
+          <li><code>Diode_D1</code>: high voltage rating (<code>1000</code> V), forward polarity toward load.</li>
+          <li><code>Resistor_load</code>: <code>10</code> Ω.</li>
+          <li><code>Resistor_Cfilter</code> &amp; <code>Resistor_Rsource</code>: initially <code>0.01</code> Ω each.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Backwards capacitor polarity</b><div>Place <code>Capacitor_filter</code> positive polarity pointing up toward the rectified bus (e.g. <code>6J</code>), matching the diode output.</div></div>
+  </div>
+</article>
+
+<article class="chapter" id="c4-2" data-n="4.2" data-short="Fix 1e300 Blow-Up" data-title="Fixing the 1e300 Numerical Instability" data-tag="Debugging">
+  <p class="bigidea">When the RC time constant <span class="m">\tau = R_{\text{parasitic}} C</span> drops below the integration step <span class="m">\Delta t</span>, the solver explodes to <code>1e300</code>.</p>
+  <div class="beat"><h3 data-eb="See it first">Diagnose &amp; Fix <code>1e300</code></h3>
+    <p class="lead">See the exact blank <code>1e300</code> error plot and the one-parameter fix in PPE.</p>
+    <div class="viz" id="k-4-2"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Formula">Stability Condition</h3>
+    <p>Keep the parasitic RC time constant larger than the solver's <code>1e-6</code> s integration step.</p>
+    <div class="eq">[[\tau|r]] = [[R_{\text{parasitic}}|c]] \cdot [[C|v]] &gt; [[\Delta t|k]] = 10^{-6}\,\text{s}
+      <small>Raising Resistor_source from 0.01 Ω to 0.1 Ω increases τ by 10× (e.g. 3×10⁻⁷ → 3×10⁻⁶ &gt; 10⁻⁶), stopping the 1e300 blow-up.</small>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Two ways to fix 1e300</h3>
+    <details class="depth">
+      <summary><b>Raise R_source vs shrink Δt</b></summary>
+      <div class="depth-body">
+        <p>You can either shrink <b>Integration time step</b> (slows simulation) or raise one parasitic resistance like <code>Resistor_source</code> to <code>0.1</code> Ω (instant fix).</p>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Blank plot with 1e300 at top-left</b><div>Don't re-draw the CSV! Stop the simulation, raise <code>Resistor_source</code> to <code>0.1</code> Ω, Save parameters, and re-run.</div></div>
+  </div>
+</article>
+
+<article class="chapter" id="c4-3" data-n="4.3" data-short="Tuning Capacitance" data-title="Insufficient vs Sufficient Capacitance" data-tag="RC Rectifier">
+  <p class="bigidea">Compare low vs sufficient capacitance: enough capacitance turns pulsating rectified waves into a near-flat DC <code>vload</code> with a high initial charging spike.</p>
+  <div class="beat"><h3 data-eb="See it first">Compare Low vs Sufficient Capacitance</h3>
+    <p class="lead">Drag the comparison slider, then inspect the full sufficient-C waveform.</p>
+    <div class="viz" id="k-4-3"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Quick check">Reading the RC output</h3>
+    <div class="mcheck" data-id="mc-4-3">
+      <div class="mc-q">In the working RC plot (0–0.3 s), why does orange <code>isource</code> spike above 2000 A on the first cycle then shrink?</div>
+      <div class="mc-opts">
+        <button type="button" data-ok="1" data-why="An empty capacitor acts like a short at t=0, drawing huge inrush current until vload charges up to the peak.">Capacitor draws huge inrush current while charging</button>
+        <button type="button" data-why="Steady state has small periodic charging pulses, not a crash.">The solver is crashing</button>
+      </div>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Why we need an inductor next</h3>
+    <details class="depth">
+      <summary><b>Remaining flaw in RC rectification</b></summary>
+      <div class="depth-body">
+        <p>Even with flat <code>vload</code>, the huge initial <code>isource</code> spike and small voltage ripple remain. Adding a series inductor in Lab 5 limits that inrush current.</p>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Plotting 0.6–0.7 s on slow RC charge</b><div>For RC/RLC transient charging, plot <code>0</code> to <code>0.3</code> s so you can see the startup ramp and inrush decay.</div></div>
+  </div>
+</article>
+</section>
+
+<section class="part" data-part="5" data-title="RLC Smoothing" data-kicker="Line 5"
+  data-eyebrow="Line 5 · RLC Smoothing"
+  data-lede="Insert a series inductor after the diode to limit inrush current, shift phase, and compare 1 mH vs 3 mH smoothing.">
+
+<article class="chapter" id="c5-1" data-n="5.1" data-short="Adding the Inductor" data-title="RLC Rectifier Topology &amp; Inductor Setup" data-tag="RLC">
+  <p class="bigidea">Place <code>Inductor_filter</code> in series right after <code>Diode_D1</code> to oppose rapid <span class="m">di/dt</span> changes and tame the RC inrush spike.</p>
+  <div class="beat"><h3 data-eb="See it first">RLC CSV &amp; Parameter Setup</h3>
+    <p class="lead">Locate the new inductor cell in <code>Inductive_rectifier.csv</code> and set load/filter values.</p>
+    <div class="viz" id="k-5-1"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Quick check">What the inductor changes</h3>
+    <div class="mcheck" data-id="mc-5-1">
+      <div class="mc-q">Unlike a capacitor (electric field), how does an inductor store energy and protect the circuit?</div>
+      <div class="mc-opts">
+        <button type="button" data-ok="1" data-why="Inductors store magnetic energy and resist sudden current changes, limiting inrush spikes and shifting phase.">Magnetic field; acts as a current limiter</button>
+        <button type="button" data-why="Capacitors store energy in an electric field and hold voltage flat.">Electric field; blocks all DC current</button>
+      </div>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Lab 5 RLC settings</h3>
+    <details class="depth">
+      <summary><b>Inductive rectifier parameters</b></summary>
+      <div class="depth-body">
+        <ul>
+          <li><code>Inductor_filter</code> at cell <code>1A</code>: compare <code>1 mH</code> (<code>0.001</code>) vs <code>3 mH</code> (<code>0.003</code>).</li>
+          <li><code>Resistor_load</code>: <code>100</code> Ω; <code>Capacitor_filter</code>: <code>0.1</code> F; <code>Resistor_Rsource</code>: <code>0.1</code> Ω.</li>
+          <li><code>VoltageSource_Vsource</code>: <code>311</code> V peak, <code>50</code> Hz.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Plotting before the run finishes</b><div>If the plot stops at <code>0.175</code> s, the background solver is still running. Wait 2–3 seconds and click <b>Plot</b> again.</div></div>
+  </div>
+</article>
+
+<article class="chapter" id="c5-2" data-n="5.2" data-short="1 mH vs 3 mH Plots" data-title="Compare 1 mH vs 3 mH Smoothing" data-tag="RLC">
+  <p class="bigidea">Increasing inductance from <code>1 mH</code> to <code>3 mH</code> cuts the inrush current peak in half (~1130 → ~530) and shifts phase further, at the cost of a slower DC rise.</p>
+  <div class="beat"><h3 data-eb="See it first">Interactive 1 mH vs 3 mH Comparison</h3>
+    <p class="lead">Drag the slider left and right to compare the real 1 mH and 3 mH PPE waveform plots.</p>
+    <div class="viz" id="k-5-2"></div>
+  </div>
+  <div class="beat"><h3 data-eb="Quick check">Choosing the right inductance</h3>
+    <div class="mcheck" data-id="mc-5-2">
+      <div class="mc-q">What tradeoff do you observe when jumping from <code>1 mH</code> to <code>3 mH</code>?</div>
+      <div class="mc-opts">
+        <button type="button" data-ok="1" data-why="Higher L limits peak current better (~530 vs ~1130) and widens phase shift, but vload climbs more slowly.">Lower peak current, slower vload rise</button>
+        <button type="button" data-why="3 mH actually lowers peak current and slows the rise.">Higher peak current, instant vload rise</button>
+      </div>
+    </div>
+  </div>
+  <div class="beat"><h3 data-eb="Go deeper">Engineering justification</h3>
+    <details class="depth">
+      <summary><b>How to justify L in your lab report</b></summary>
+      <div class="depth-body">
+        <p>Compare startup current stress (<code>isource</code> peak) against how quickly <code>vload</code> reaches steady DC. Larger <code>L</code> protects components better; smaller <code>L</code> settles faster.</p>
+      </div>
+    </details>
+  </div>
+  <div class="traps">
+    <div class="callout trap"><b>Forgetting to click Stop before editing L</b><div>Always click <b>Stop</b> on View output before returning to Edit circuit parameters to test a new inductance.</div></div>
+  </div>
+</article>
+</section>
+
+<section class="part" data-part="R" data-title="Review" data-kicker="Review" data-eyebrow="Review · Lab Readiness"
+  data-lede="Cheat sheet, flashcards, weak-spot queue, and practice exam.">
+<article class="chapter" id="r-cheat" data-n="R1" data-short="Cheat sheet" data-title="Cheat sheet" data-count="no">
+  <p class="bigidea">Essential commands, formulas, and PPE debugging rules across all 5 labs.</p>
+  <div class="sec"><h3 data-eb="Commands">Terminal startup</h3>
+    <ul>
+      <li><b>Activate:</b> <code>conda activate ppe_python</code></li>
+      <li><b>Navigate:</b> <code>D:</code> → <code>cd ...\simulator_interface</code></li>
+      <li><b>Serve:</b> <code>python manage.py runserver</code> → open <code>http://127.0.0.1:8000/</code> (Ctrl+C only once!)</li>
+    </ul>
+  </div>
+  <div class="sec"><h3 data-eb="Formulas &amp; Rules">Simulation math &amp; fixes</h3>
+    <ul>
+      <li><b>Peak AC:</b> <span class="m">V_{\text{peak}} = V_{\text{rms}}\sqrt{2}</span> (120 V → 169.7 V; 220 V → 311 V)</li>
+      <li><b>Load R:</b> <span class="m">R = V_{\text{rms}}^2 / P</span> (120 V, 100 W → 144 Ω)</li>
+      <li><b>Polarity:</b> Ammeter = <i>with</i> current; Voltmeter = <i>opposite</i> current + 1000 V rating</li>
+      <li><b>1e300 fix:</b> Keep <span class="m">\tau = R_{\text{parasitic}} C &gt; \Delta t</span> by raising <code>Resistor_source</code> to <code>0.1 Ω</code></li>
+    </ul>
+  </div>
+</article>
+<article class="chapter" id="r-cards" data-n="R2" data-short="Flashcards" data-title="Flashcards" data-count="no">
+  <p class="bigidea">Tap any card to flip. Mark Still shaky or Got it to track what needs review.</p>
+  <div class="flash"></div>
+  <div class="sec"><h3 data-eb="Weak-spot queue">Needs another look</h3><div class="weak-queue"></div></div>
+</article>
+<article class="chapter" id="r-exam" data-n="R3" data-short="Practice exam" data-title="Practice exam" data-count="no">
+  <p class="bigidea">16 lab-ready questions linked back to their exact walkthrough stations.</p>
+  <div class="quiz" data-set="exam"></div>
+</article>
+</section>
+<p class="foot">Computational Physics Lab · Built with Metro Engine v2.0 + Walkthrough Engine.</p>

@@ -1,0 +1,39 @@
+{
+  "id": "comphys-lab",
+  "v2": true,
+  "title": "Computational Physics Lab",
+  "highlight": "Lab",
+  "icon": "PPE",
+  "eyebrow": "SCIE6063 Lab · Python Power Electronics & Anaconda",
+  "lede": "Step-by-step GUI walkthroughs, terminal commands, circuit CSV rules, and waveform debugging from all 5 lab sessions.",
+  "subtitle": "PPE & Circuit Simulation",
+  "description": "Interactive GUI study guide for Computational Physics Lab (Python Power Electronics)",
+  "terminus": "Lab Ready",
+  "lang": "en",
+  "lines": {
+    "1": {
+      "name": "PPE & Anaconda Setup",
+      "color": "#1b79cd"
+    },
+    "2": {
+      "name": "First Circuit Sim",
+      "color": "#cf450e"
+    },
+    "3": {
+      "name": "Series Resistors",
+      "color": "#29823b"
+    },
+    "4": {
+      "name": "RC Rectifier & Stability",
+      "color": "#7048e8"
+    },
+    "5": {
+      "name": "RLC Smoothing",
+      "color": "#a61e4d"
+    },
+    "R": {
+      "name": "Review",
+      "color": "#0b7285"
+    }
+  }
+}

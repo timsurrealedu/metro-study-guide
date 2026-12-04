@@ -75,6 +75,10 @@ function build(){
       [...c.children].forEach(el=>{
         if(el.matches(".ch-head,.ch-foot"))return;
         if(el.matches(".beat")){
+          const isDepthOnly=!!el.querySelector("details.depth")&&!el.querySelector(".viz,.eq,.tbl-wrap,.nameit,.mcheck,.drill");
+          if(isDepthOnly&&E.getDepth&&!E.getDepth())return;
+          const isCheckOnly=!!el.querySelector(".mcheck,.drill")&&!el.querySelector(".viz,.eq,.tbl-wrap,.nameit,details.depth");
+          if(isCheckOnly&&E.getChecks&&!E.getChecks())return;
           const h3=$(":scope>h3",el),kids=[...el.children].filter(b=>b!==h3);
           const hasMedia=kids.some(b=>!isText(b)&&!isAside(b));
           const text=[];let media=0;
@@ -319,7 +323,16 @@ $(".ex-tts",ex).addEventListener("click",e=>E.speakScope&&E.speakScope(card,e.cu
 $(".ex-try-done",trySheet).addEventListener("click",()=>{closeTry();tryBtn.focus()});
 med.addEventListener("toggle",()=>requestAnimationFrame(()=>refit(true)),true);
 txt.addEventListener("toggle",()=>requestAnimationFrame(()=>refit(true)),true);
-document.addEventListener("depthchange",()=>{if(cur>=0&&root.classList.contains("mode-ex"))requestAnimationFrame(()=>refit(true))});
+function rebuild(){
+  if(!root.classList.contains("mode-ex")){screens=null;return}
+  const grp=screens&&screens[cur]?screens[cur].group:null;
+  returnNodes();screens=build();
+  let idx=grp?screens.findIndex(x=>x.group===grp):-1;
+  if(idx<0)idx=Math.min(Math.max(0,cur),screens.length-1);
+  show(idx,0);
+}
+document.addEventListener("depthchange",rebuild);
+document.addEventListener("checkschange",rebuild);
 let rT=0;addEventListener("resize",()=>{if(!root.classList.contains("mode-ex"))return;clearTimeout(rT);rT=setTimeout(fit,120)});
 
 /* ---------------------------------------------------------- enter / leave */

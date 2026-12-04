@@ -30,7 +30,8 @@ Always use the canonical Metro terms in user-facing UI and prose (never "Part", 
 
 - Group topics into 2 to 6 thematic **Lines** plus the `R` **Review Line**, with 3 to 7 **Stations** per **Line** (`"v2": true` in `guide.json`).
 - Pick distinct, high-contrast hex colours in `guide.json` (light/dark tokens and contrast are derived automatically).
-- Match visuals to the subject using `Kit.*` (`flow`, `cycle`, `timeline`, `graph`, `bars`, `particles`, `derive`, `annotate`, `diagram`, `tree`, `dag`, `dp`, `network`, `trim`, `venn`).
+- Match visuals to the subject using `Kit.*` (`flow`, `cycle`, `timeline`, `graph`, `bars`, `particles`, `derive`, `annotate`, `diagram`, `tree`, `dag`, `dp`, `network`, `trim`, `venn`, plus **`gui`** and **`board`** for grounded software/lab walkthroughs and whiteboard overlays).
+- **Course Recordings & Lab Videos**: Pair with `course-colab-pipeline` (`/home/timsurreal/Documents/Workspace/Projects/Automation/course-colab-pipeline`) to extract `0..1000` grounded `box_2d` marks (`Qwen2.5-VL-7B-Instruct` or `gemini-2.5-flash`) and export `Kit.gui` / `Kit.board` stations directly with WebP (`<= 1280px`) frames.
 
 ### 4. ADHD-First Station Rhythm & Interactivity Floor
 
@@ -49,7 +50,7 @@ Every **Station** is authored as explicit `<div class="beat">` blocks following 
    - Calm, guilt-free feedback only (ADR-0005): crisp checkmarks, encouraging hints, and zero countdown timers, streak-loss penalties, XP, or unsolicited sound effects.
 5. **Beat 4 — Progressive Exam Depth (Zero Skips)**:
    - Place formal terminology cards (`<dl class="terms">`), exact formulas, `Kit.derive` step-by-step math, `.proof-tpl` checklists, dense tables, edge cases, and minor lecturer remarks inside inline collapsible `<details class="depth"><summary><b>Formal formula, edge cases &amp; notes</b></summary><div class="depth-body">...</div></details>`.
-   - In **Explainer** mode, opening `details.depth` expands inline at 100% readable font size with smooth vertical scroll; the global **Exam Depth** toggle opens all of them for exam cramming.
+   - In **Explainer** mode, opening `details.depth` expands inline at 100% readable font size with smooth vertical scroll; the global **Exam Depth** (`btn-depth`) and **Quick checks** (`btn-checks`) toggles persist in `localStorage` and live-rebuild Explainer screens / Scroll visibility.
 6. **End-of-Line Traps**: Wrap exam traps in `<div class="traps">` at the end of each Station so `build.py` collects them into the Line **Checkpoint**.
 
 ### 5. Author `guide.json`, `content.html`, `quiz.json`, `flash.json`, `visuals.js`
@@ -63,21 +64,21 @@ Every **Station** is authored as explicit `<div class="beat">` blocks following 
 - `flash.json`: 2 to 4 cards per station (`{"k": "1.1", "f": "...", "b": "..."}`). Learners track `"Got it"` / `"Still shaky"`; shaky cards resurface and enter the **Weak-Spot Queue**.
 - **Review Line (`data-part="R"`)**: `R1` Cheat sheet, `R2` Flashcards (`<div class="flash"></div>`) + `<div class="weak-queue"></div>` (auto-injected by `build.py` if omitted), `R3` Practice exam (`<div class="quiz" data-set="exam"></div>`), `R4` Notes on your materials.
 
-### 6. Check, Build, Verify in Chromium, and Deliver
+### 6. Check, Audit Marks, Build, Verify in Chromium, and Deliver
 
-1. Validate until **0 errors and 0 warnings**:
+1. Validate until **0 errors and 0 warnings** (includes `<10` / `>990` edge-clip guard on walkthrough marks):
    ```bash
    python3 tools/check.py guides/<slug>
    ```
-2. Build single offline HTML:
+2. Audit every `Kit.gui` / `Kit.board` mark (pixel-std blank-box check + zoomed close-up contact sheets):
+   ```bash
+   python3 tools/audit_marks.py guides/<slug> --out /tmp/audit_marks
+   ```
+3. Build single offline HTML (deduplicates `assets/...` into `window.ASSETS`):
    ```bash
    python3 tools/build.py guides/<slug> --out /working_dir/<conv_id>/artifacts/file_generation/ttl=63d/output/<id>.html
    ```
-3. Run headless Chromium verification across laptop (`1440x900`), tablet (`820x1180`), and phone (`390x844`) in light and dark modes, Scroll and Explainer, plus `.mcheck` and `details.depth`:
-   ```bash
-   python3 tools/verify_chromium.py /working_dir/<conv_id>/artifacts/file_generation/ttl=63d/output/<id>.html --shots /tmp/shots
-   ```
-4. Present the built file via `google:show_file` and summarize the **Lines**, **Stations**, and `R4` notes in chat.
+4. Verify rendered desktop (`1440x900` light/dark) and mobile (`390x844` zoom/pan/Expand modal) in headless Chromium/Playwright (`python3 tools/verify_chromium.py <out.html> --shots /tmp/shots`), then deliver via `google:show_file` (on Gemini App Tasks) or open locally.
 
 ## Gotchas
 

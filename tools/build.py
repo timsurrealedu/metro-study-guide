@@ -148,9 +148,18 @@ def inline_assets(html, folder):
         attr, path = m.group(1), m.group(2)
         f = folder / path
         if not f.exists(): WARN.append(f"missing asset {path}"); return m.group(0)
-        mt = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+        mt = "image/webp" if f.suffix.lower() == ".webp" else (mimetypes.guess_type(f.name)[0] or "application/octet-stream")
         return f'{attr}="data:{mt};base64,{base64.b64encode(f.read_bytes()).decode()}"'
     return re.sub(r'(src|href)="(assets/[^"]+)"', sub, html)
+
+def collect_js_assets(vis, folder):
+    assets = {}
+    for path in sorted(set(re.findall(r'["\'](assets/[^"\']+)["\']', vis))):
+        f = folder / path
+        if not f.exists(): WARN.append(f"missing asset {path}"); continue
+        mt = "image/webp" if f.suffix.lower() == ".webp" else (mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+        assets[path] = f"data:{mt};base64,{base64.b64encode(f.read_bytes()).decode()}"
+    return assets
 
 def minify_css(css):
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
@@ -308,13 +317,16 @@ def build(folder, fragment=False, minify=False, out=None):
     E = lambda p: (ENGINE / p).read_text(encoding="utf-8")
     gen_css, toks = lines_css(lines)
     vis = rd("visuals.js")
-    uses_kit = "Kit." in vis
+    uses_walkthrough = bool(re.search(r"\bKit\.(?:gui|board)\b", vis))
+    uses_kit = ("Kit." in vis) or uses_walkthrough
     base_css = E("metro.css")
     kit_js = E("kit.js")
     if not uses_kit:
         base_css = re.sub(r"/\* @kit-start.*?/\* @kit-end \*/", "", base_css, flags=re.S)
         kit_js = kit_js.split("/* @kit-start")[0] + "})();\n"
-    css = base_css + "\n/* ===== generated from guide.json: line colours ===== */\n" + gen_css + "\n" + rd("style.css")
+    wt_css = E("walkthrough.css") if uses_walkthrough else ""
+    wt_js = E("walkthrough.js") if uses_walkthrough else ""
+    css = base_css + "\n/* ===== generated from guide.json: line colours ===== */\n" + gen_css + "\n" + wt_css + "\n" + rd("style.css")
     if minify: css = minify_css(css)
     terminus = g.get("terminus", "Exam")
     svg, _ = boot_svg(keys, terminus)
@@ -338,15 +350,18 @@ def build(folder, fragment=False, minify=False, out=None):
     guide_js = {"id": g["id"], "title": g["title"], "icon": g.get("icon", ""), "subtitle": g.get("subtitle", ""),
                 "terminus": terminus,
                 "lines": {k: {"name": v.get("name", ""), **({"grad": toks[k]["grad"]} if toks[k].get("grad") else {})} for k, v in lines.items()}}
+    js_assets = collect_js_assets(vis, folder) if uses_walkthrough else {}
     data = ("window.GUIDE=" + json.dumps(guide_js, ensure_ascii=False) + ";\n"
             "window.QUIZ=" + json.dumps(quiz, ensure_ascii=False) + ";\n"
             "window.FLASH=" + json.dumps(flash, ensure_ascii=False) + ";" +
+            ("\nwindow.ASSETS=" + json.dumps(js_assets, ensure_ascii=False) + ";" if js_assets else "") +
             ("\nwindow.GUIDE_I18N=" + i18n_raw.strip() + ";" if i18n_raw.strip() else ""))
     head = (f'<title>{esc(g["title"])}</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
             f'<meta name="description" content="{esc(g.get("description", g.get("subtitle", "")))}">\n')
+    wt_tag = f"<script>\n{wt_js}\n</script>\n" if uses_walkthrough else ""
     body = (f"{boot}\n<main id=\"main\">\n{hero}\n{content}\n</main>\n"
             f"<script>\n{data}\n</script>\n<script>\n{E('metro.js')}\n</script>\n<script>\n{kit_js}\n</script>\n"
-            f"<script>\n{vis}\n</script>\n<script>\n{E('explainer.js')}\n</script>\n")
+            f"{wt_tag}<script>\n{vis}\n</script>\n<script>\n{E('explainer.js')}\n</script>\n")
     if fragment:
         html = head + f"<style>\n{css}\n</style>\n" + body
     else:

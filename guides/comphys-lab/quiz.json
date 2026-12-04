@@ -1,0 +1,226 @@
+[
+  {
+    "id": "q1",
+    "see": "c1-1",
+    "exam": true,
+    "src": "PPE & Anaconda Setup",
+    "q": "Which version of Python Power Electronics must you download for the browser UI?",
+    "o": [
+      ["Web app (Django-based server)", true, "The Web app gives you the browser interface at 127.0.0.1:8000."],
+      ["Command line only", false, "The Command line edition has no browser GUI."],
+      ["Any random GitHub zip without manage.py", false, "You need the official ppe_webapp archive with requirements.txt and simulator_interface."],
+      ["MATLAB Simulink plugin", false, "PPE runs in Python/Anaconda, not MATLAB."]
+    ],
+    "e": "Always download the Web app version (e.g. Version 4.3.0 Web app) so you get simulator_interface and manage.py."
+  },
+  {
+    "id": "q2",
+    "see": "c1-2",
+    "exam": true,
+    "src": "PPE & Anaconda Setup",
+    "q": "Why do we install PPE dependencies inside a dedicated conda environment like ppe_python?",
+    "o": [
+      ["To isolate pinned library versions from other classes", true, "requirements.txt pins exact older package versions (e.g. Python 3.7, PyQt) that would clash with other courses."],
+      ["Because conda refuses to run in base", false, "base works, but installing old pins into base breaks other projects."],
+      ["To automatically compile Excel spreadsheets", false, "Conda manages Python packages, not Excel."],
+      ["To disable the Django web server", false, "The environment runs the Django web server."]
+    ],
+    "e": "A dedicated environment keeps PPE's pinned Python 3.7 and Django dependencies isolated from other courses."
+  },
+  {
+    "id": "q3",
+    "see": "c1-3",
+    "exam": true,
+    "src": "PPE & Anaconda Setup",
+    "q": "Which folder must you cd into before running python manage.py runserver?",
+    "o": [
+      ["simulator_interface (where manage.py lives)", true, "manage.py sits inside simulator_interface, one level below ppe_webapp."],
+      ["Your simulation CSV folder", false, "Your CSV folder holds circuit topologies, not manage.py."],
+      ["C:\\Users\\<you> home directory", false, "Running manage.py from home fails with file not found."],
+      ["requirements/ folder", false, "requirements.txt lives at the root of ppe_webapp, not manage.py."]
+    ],
+    "e": "Always cd into simulator_interface before running makemigrations, migrate, or runserver."
+  },
+  {
+    "id": "q4",
+    "see": "c1-3",
+    "exam": true,
+    "src": "PPE & Anaconda Setup",
+    "q": "What happens if you press Ctrl+C twice in Anaconda Prompt while copying http://127.0.0.1:8000/?",
+    "o": [
+      ["It stops the PPE web server and disconnects the browser", true, "First Ctrl+C copies/interrupts; a second Ctrl+C terminates manage.py runserver."],
+      ["It opens Google Chrome automatically", false, "You must paste the URL into Chrome manually."],
+      ["It runs database migrations again", false, "Migrations only run via python manage.py migrate."],
+      ["It exports all waveform plots", false, "Plots are exported from View output in the browser."]
+    ],
+    "e": "Press Ctrl+C only once to copy the URL, or type 127.0.0.1:8000 directly in Chrome so you never kill the server."
+  },
+  {
+    "id": "q5",
+    "see": "c2-1",
+    "exam": true,
+    "src": "First Circuit Sim",
+    "q": "In a PPE Excel circuit CSV, what naming format is strictly required for every component?",
+    "o": [
+      ["ComponentType_ComponentName (case-sensitive)", true, "PPE parses prefixes like Resistor_load, Ammeter_source, VoltageSource_acsource."],
+      ["ComponentName-ComponentType", false, "Using a hyphen or reversed order fails schematic processing."],
+      ["Any lowercase label without underscores", false, "Only 'wire' has no underscore; components need Type_Name."],
+      ["Cell coordinates like A1_R1", false, "Cell coordinates are used later for polarity, not component names."]
+    ],
+    "e": "Every component cell must follow ComponentType_ComponentName (case-sensitive), connected by 'wire' cells."
+  },
+  {
+    "id": "q6",
+    "see": "c2-2",
+    "exam": true,
+    "src": "First Circuit Sim",
+    "q": "What must you paste into 'Directory with circuit files' when creating a new simulation?",
+    "o": [
+      ["Your circuit folder containing the .csv topology file", true, "PPE reads CSV files and writes exported PNG plots into this working directory."],
+      ["The simulator_interface folder", false, "That is the Django server folder, not your circuit working directory."],
+      ["The Anaconda envs folder", false, "Never point simulation output to conda's internal folder."],
+      ["Leave it blank", false, "Leaving it blank breaks file lookup and plot output."]
+    ],
+    "e": "Point 'Directory with circuit files' to your dedicated simulation folder (e.g. ...\\simulation\\00 basic_resistor_example)."
+  },
+  {
+    "id": "q7",
+    "see": "c2-2",
+    "exam": true,
+    "src": "First Circuit Sim",
+    "q": "After uploading a circuit CSV with Save circuit file, which button validates wiring and typos?",
+    "o": [
+      ["Process circuit schematics", true, "Clicking Process circuit schematics checks for broken wires or misspelled component names."],
+      ["Edit simulation parameters", false, "That only changes time step and directory settings."],
+      ["View output", false, "You cannot run or plot until schematics are processed without errors."],
+      ["Export parameters", false, "Export parameters backs up component values after processing."]
+    ],
+    "e": "Always click 'Process circuit schematics' and confirm 'The circuits do not have any detectable errors' before editing parameters."
+  },
+  {
+    "id": "q8",
+    "see": "c2-3",
+    "exam": true,
+    "src": "First Circuit Sim",
+    "q": "A 120 V RMS AC source is simulated in PPE. What Peak voltage must you enter in VoltageSource?",
+    "o": [
+      ["120 × √2 ≈ 169.7 V", true, "PPE takes peak amplitude V_peak = V_rms × √2, not RMS."],
+      ["120 V", false, "120 V is RMS; entering it as peak under-drives the circuit by √2."],
+      ["120 / √2 ≈ 84.9 V", false, "Dividing by √2 goes the wrong way."],
+      ["240 V", false, "240 V is twice RMS, not peak."]
+    ],
+    "e": "Always multiply RMS voltage by √2: 120 V RMS → 169.7 V peak; 220 V RMS → 311 V peak."
+  },
+  {
+    "id": "q9",
+    "see": "c2-3",
+    "exam": true,
+    "src": "First Circuit Sim",
+    "q": "How do you set 'Time step of data storage' relative to 'Integration time step'?",
+    "o": [
+      ["Time step of data storage must be larger (e.g. 1e-5 > 1e-6)", true, "You cannot save data faster than the solver integrates; data storage step ≥ 10× integration step."],
+      ["Time step of data storage must be smaller", false, "Saving smaller than integration step is invalid and wastes/breaks sampling."],
+      ["Both must be 1.0", false, "1.0 s is the total Time duration, way too coarse for 50/60 Hz waveforms."],
+      ["Set both to 0", false, "Zero step size causes division by zero."]
+    ],
+    "e": "Keep Integration time step at 1e-6 and Time step of data storage larger (e.g. 1e-5)."
+  },
+  {
+    "id": "q10",
+    "see": "c3-1",
+    "exam": true,
+    "src": "Series Resistors",
+    "q": "In a clockwise current loop, how must you set 'Positive polarity towards' for a Voltmeter?",
+    "o": [
+      ["Opposite to current direction (counter-clockwise cell)", true, "Voltmeters measure ΔV across the load; reversing polarity against current keeps the plotted voltage positive."],
+      ["Same direction as current (clockwise cell)", false, "Same-direction polarity inverts the voltmeter reading to negative."],
+      ["Any random cell in column A", false, "PPE requires an adjacent wire cell connected to the voltmeter."],
+      ["Set Voltage rating to 0 V", false, "Voltmeter voltage rating must be huge (e.g. 1000 V) so it draws negligible current."]
+    ],
+    "e": "Ammeters follow current (clockwise); Voltmeters point opposite to current (counter-clockwise) with a high voltage rating (1000 V)."
+  },
+  {
+    "id": "q11",
+    "see": "c3-2",
+    "exam": true,
+    "src": "Series Resistors",
+    "q": "With 9 V RMS and R_total = 2 + 3 + 4 = 9 Ω in series, why do all 4 ammeters overlap at ~1.414 A peak?",
+    "o": [
+      ["Series current is identical everywhere, and I_peak = (9/9) × √2 = 1.414 A", true, "Current has only one path in series, and the 9 V RMS source has peak 9√2 V."],
+      ["Because 3 resistors cancel each other", false, "Series resistances add to 9 Ω."],
+      ["Because the voltmeter shorts the resistors", false, "Voltmeters have high rating and draw negligible current."],
+      ["Because X-Zoom was set to 0.6–0.7", false, "X-Zoom only zooms the time axis to show ~6 cycles at 60 Hz."]
+    ],
+    "e": "In series, I_1 = I_2 = I_3 = I_source = 1 A RMS = 1.414 A peak, while voltages split in 2:3:4 ratio."
+  },
+  {
+    "id": "q12",
+    "see": "c4-1",
+    "exam": true,
+    "src": "RC Rectifier & Stability",
+    "q": "Why must a Capacitor branch include a small parasitic resistor (Resistor_Cfilter) in PPE?",
+    "o": [
+      ["PPE forbids a standalone capacitor without series resistance", true, "Without a small series resistor, the node equation becomes singular / unstable."],
+      ["To double the AC frequency", false, "Resistors do not change frequency."],
+      ["To replace the diode", false, "The diode is still needed to block negative half-cycles."],
+      ["To measure current like an ammeter", false, "Ammeters measure current; parasitic resistance models real ESR and stabilizes the solver."]
+    ],
+    "e": "Always place a small parasitic resistor (e.g. Resistor_Cfilter) in series with the parallel capacitor branch."
+  },
+  {
+    "id": "q13",
+    "see": "c4-2",
+    "exam": true,
+    "src": "RC Rectifier & Stability",
+    "q": "Your RC rectifier plot explodes to 1e300 and looks blank. What caused it and how do you fix it?",
+    "o": [
+      ["τ = R_parasitic × C is smaller than Δt; raise Resistor_source to 0.1 Ω", true, "When τ < Δt (e.g. 0.03 Ω × 10 μF = 3e-7 < 1e-6), integration blows up. Raising R_source to 0.1 Ω makes τ > Δt."],
+      ["The diode was placed backwards; delete the diode", false, "Removing the diode eliminates rectification, not the 1e300 numerical instability."],
+      ["X-Zoom 0.6–0.7 is too narrow", false, "1e300 is a numerical blow-up across the whole simulation."],
+      ["Change Time duration to 100 s", false, "Longer duration does not fix step-size instability."]
+    ],
+    "e": "Keep τ = R_parasitic × C > Integration time step (1e-6). Raising Resistor_source from 0.01 Ω to 0.1 Ω fixes 1e300 immediately."
+  },
+  {
+    "id": "q14",
+    "see": "c4-3",
+    "exam": true,
+    "src": "RC Rectifier & Stability",
+    "q": "In the RC rectifier plot, what does a huge initial orange isource spike followed by a flat green vload line mean?",
+    "o": [
+      ["The capacitor draws large inrush current to charge, then holds DC vload flat", true, "Initially uncharged C draws high current; once charged, it supplies load between AC peaks."],
+      ["The simulation crashed at t = 0", false, "A steady green vload with small ripple means the RC filter is working."],
+      ["Capacitance is too small to filter", false, "Too-small capacitance leaves vload dropping to zero every cycle."],
+      ["The voltmeter is disconnected", false, "vload is actively tracking the smoothed DC voltage."]
+    ],
+    "e": "Large initial charging current + near-flat vload with tiny ripple confirms capacitance is large enough to smooth the rectified output."
+  },
+  {
+    "id": "q15",
+    "see": "c5-1",
+    "exam": true,
+    "src": "RLC Smoothing",
+    "q": "Where is the Inductor placed in the RLC rectifier topology, and why?",
+    "o": [
+      ["In series right after the diode to limit inrush current and shift phase", true, "The inductor opposes rapid di/dt changes, cutting the huge initial current spike."],
+      ["In parallel across the AC source", false, "Parallel inductor across source would short the AC supply at low frequency."],
+      ["Inside the voltmeter branch", false, "Voltmeters must remain high-impedance parallel branches."],
+      ["Before the AC source", false, "Row 1 after Diode_D1 is the series DC path into the load/filter."]
+    ],
+    "e": "Place Inductor_filter in series after Diode_D1 (e.g. cell 1A) so it limits current spikes and smooths ripple."
+  },
+  {
+    "id": "q16",
+    "see": "c5-2",
+    "exam": true,
+    "src": "RLC Smoothing",
+    "q": "Comparing 1 mH vs 3 mH in the RLC rectifier (0 to 0.30 s), what happens when you increase inductance to 3 mH?",
+    "o": [
+      ["Inrush isource peak drops (~1130 → ~530), phase shifts more, and vload rises slower", true, "Larger L opposes di/dt harder: lower peak current, larger phase lag, slower ramp to steady DC."],
+      ["Inrush current doubles", false, "Inductance limits current spikes, reducing peak current."],
+      ["vload reaches steady state faster", false, "Larger L slows the transient rise time."],
+      ["Plot output stops at 0.175 s permanently", false, "Stopping at 0.175 s only happens if you click Plot before the background run finishes."]
+    ],
+    "e": "3 mH cuts the initial current spike roughly in half and shifts phase further, at the cost of a slightly slower ramp-up."
+  }
+]

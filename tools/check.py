@@ -136,7 +136,7 @@ def main(folder):
                     depth -= 1
                     if depth == 0: break
                 bend += 1
-            if re.search(r'\bpredict\s*:', vis[bstart:bend + 1]): return True
+            if re.search(r'\b(?:predict|hotspot)\s*:', vis[bstart:bend + 1]): return True
         return False
 
     for s in R.find(lambda n: bool(n.cls & {"sec", "beat"})):
@@ -227,7 +227,29 @@ def main(folder):
         if not re.search(r"[\"'`#]" + re.escape(vid) + r"[\"'` ]", vis): warn(f"visual #{vid} is never used in visuals.js (it will be an empty box)")
     for m in re.finditer(r"Kit\.(\w+)\(\s*[\"'`]([\w-]+)[\"'`]", vis):
         kind, vid = m.group(1), m.group(2)
-        if kind not in ("diagram", "flow", "cycle", "timeline", "graph", "bars", "particles", "derive", "annotate", "tree", "dag", "dp", "network", "trim", "venn"): err(f"visuals.js: Kit.{kind} does not exist")
+        if kind not in ("diagram", "flow", "cycle", "timeline", "graph", "bars", "particles", "derive", "annotate", "tree", "dag", "dp", "network", "trim", "venn", "gui", "board"): err(f"visuals.js: Kit.{kind} does not exist")
+        if kind in ("gui", "board"):
+            bstart = vis.find("{", m.end())
+            if bstart >= 0:
+                depth, bend = 0, bstart
+                while bend < len(vis):
+                    if vis[bend] == "{": depth += 1
+                    elif vis[bend] == "}":
+                        depth -= 1
+                        if depth == 0: break
+                    bend += 1
+                block = vis[bstart:bend + 1]
+                for ap in sorted(set(re.findall(r'["\'](assets/[^"\']+)["\']', block))):
+                    if not (folder / ap).exists():
+                        err(f"visuals.js: Kit.{kind}(\"{vid}\") references missing asset \"{ap}\"")
+                for mm in re.finditer(r'\{[^}]*kind:\s*["\'](box|type|highlight|circle)["\'][^}]*\}', block):
+                    ms = mm.group(0)
+                    nums = {k: float(v) for k, v in re.findall(r'\b(x|y|w|h|r):\s*([0-9.]+)', ms)}
+                    x, y = nums.get("x", 500), nums.get("y", 500)
+                    w, h, r = nums.get("w", 0), nums.get("h", 0), nums.get("r", 0)
+                    edge = (mm.group(1) == "circle" and (x - r < 10 or x + r > 990 or y - r < 10 or y + r > 990)) or (mm.group(1) != "circle" and (x < 10 or x + w > 990 or y < 10 or y + h > 990))
+                    if edge:
+                        warn(f"visuals.js: Kit.{kind}(\"{vid}\") mark touches screenshot edge (x={x}, y={y}) — recrop source image with wider margin so UI content is not cut off")
         if vid not in all_ids: err(f"visuals.js: Kit.{kind}(\"{vid}\") but content.html has no element with id=\"{vid}\"")
         if kind == "derive":
             bstart = vis.find("{", m.end())
