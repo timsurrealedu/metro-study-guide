@@ -462,7 +462,7 @@ def main():
                             if (!r.width || !r.height) return;
                             const vid = el.closest('.viz')?.id || '?';
                             for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-                              if (p.classList.contains('paged')) continue;
+                              if (p.classList.contains('paged') || (p.classList.contains('ex-stage') && el.closest('.paged'))) continue;
                               const ov = getComputedStyle(p).overflowY;
                               if (ov === 'hidden' || ov === 'auto' || ov === 'scroll') {
                                 const pr = p.getBoundingClientRect();
@@ -501,6 +501,129 @@ def main():
                         })()""") or []
                         for it in ex_bad:
                             problems.append(f"{tag} {it}")
+
+                    # UX Hardening Regression Checks (Depth OFF/ON, Nav button invariance, Scroll persistence)
+                    ux_bad = cdp.eval(r"""(async function(sz, theme) {
+                      const sleep = ms => new Promise(r => setTimeout(r, ms));
+                      const bad = [];
+                      // 1. Bottom Back / Next button geometry invariance across representative screens
+                      const screens = Explainer.screens || [];
+                      const picks = new Set([0, 1, 2]);
+                      const findIdx = pred => screens.findIndex(pred);
+                      [
+                        findIdx(s => s.kind === 'chapter'),
+                        findIdx(s => s.nodes.some(n => n.matches?.('.viz') || n.querySelector?.('.viz'))),
+                        findIdx(s => s.nodes.some(n => n.matches?.('details.depth') || n.querySelector?.('details.depth'))),
+                        findIdx(s => s.nodes.some(n => n.matches?.('.quiz') || n.querySelector?.('.quiz'))),
+                        findIdx((s, i) => s.ch && s.ch.counts && (i === screens.length - 1 || screens[i + 1].group !== s.group)),
+                        screens.length - 1
+                      ].forEach(i => { if (i >= 0) picks.add(i); });
+                      const boxOf = el => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; };
+                      let refPrev = null, refNext = null;
+                      for (const idx of [...picks].sort((a, b) => a - b)) {
+                        Explainer.show(idx);
+                        await sleep(140);
+                        const pb = document.querySelector('.ex-prev'), nb = document.querySelector('.ex-next');
+                        if (!pb || !nb) { bad.push('missing .ex-prev or .ex-next'); break; }
+                        const pr = boxOf(pb), nr = boxOf(nb);
+                        if (!refPrev) { refPrev = pr; refNext = nr; }
+                        else {
+                          for (const k of ['l', 't', 'w', 'h']) {
+                            if (Math.abs(pr[k] - refPrev[k]) > 1.5) bad.push(`nav .ex-prev shifted (${k}: ${Math.round(refPrev[k])} -> ${Math.round(pr[k])}) on screen ${idx}`);
+                            if (Math.abs(nr[k] - refNext[k]) > 1.5) bad.push(`nav .ex-next shifted (${k}: ${Math.round(refNext[k])} -> ${Math.round(nr[k])}) on screen ${idx}`);
+                          }
+                        }
+                      }
+
+                      // 2. Exam Depth OFF: no visible depth drawers or empty depth-only beats/screens
+                      if (window.Engine && Engine.applyDepth) {
+                        const hadDepthEls = document.querySelectorAll('details.depth').length > 0;
+                        Engine.applyDepth(false);
+                        await sleep(120);
+                        const offCount = (Explainer.screens || []).length;
+                        const visDepthInEx = (Explainer.screens || []).filter(s => s.nodes.some(n => (n.matches?.('details.depth') || n.querySelector?.('details.depth')) && n.matches?.('details.depth')));
+                        if (visDepthInEx.length) bad.push(`depth=off still has ${visDepthInEx.length} direct details.depth screen(s)`);
+                        // Check toggling depth off/on preserves current non-depth beat
+                        const nonDepthIdx = (Explainer.screens || []).findIndex(s => s.kind === 'sec' && !s.nodes.some(n => n.matches?.('details.depth') || n.querySelector?.('details.depth')));
+                        if (nonDepthIdx >= 0 && hadDepthEls) {
+                          Explainer.show(nonDepthIdx);
+                          await sleep(100);
+                          const anchorNode = Explainer.screens[nonDepthIdx].nodes[0];
+                          Engine.applyDepth(true);
+                          await sleep(120);
+                          const onCount = (Explainer.screens || []).length;
+                          const curNodes = (Explainer.screens[Explainer.cur]?.nodes || []);
+                          if (!curNodes.includes(anchorNode)) bad.push('toggling Exam Depth jumped away from current beat');
+                          if (onCount < offCount) bad.push(`depth=on shrunk screen count (${onCount} < ${offCount})`);
+                        }
+
+                        // 3. Exam Depth ON: no flex-crushed clipping, no overlap with .ex-bot, scrollable when taller than stage
+                        if (hadDepthEls && ((sz === 'lap' && theme === 'dark') || (sz === 'ph' && theme === 'light'))) {
+                          Engine.applyDepth(true);
+                          await sleep(120);
+                          const depthIdxs = (Explainer.screens || []).map((s, i) => s.nodes.some(n => n.matches?.('details.depth') || n.querySelector?.('details.depth')) ? i : -1).filter(i => i >= 0);
+                          for (const di of depthIdxs.slice(0, 8)) {
+                            Explainer.show(di);
+                            await sleep(160);
+                            const botTop = document.querySelector('.ex-bot')?.getBoundingClientRect().top || window.innerHeight;
+                            const stageEl = document.querySelector('.ex-stage');
+                            const stageR = stageEl ? stageEl.getBoundingClientRect() : null;
+                            document.querySelectorAll('.ex-card details.depth[open]').forEach(d => {
+                              if (d.scrollHeight > d.clientHeight + 4) {
+                                bad.push(`details.depth clipped (${d.scrollHeight} > ${d.clientHeight}) on screen ${di}`);
+                              }
+                            });
+                            if (stageR && stageR.bottom > botTop + 2) {
+                              bad.push(`.ex-stage overlaps .ex-bot on depth screen ${di}`);
+                            }
+                            const sc = document.querySelector('.ex-scroll-y');
+                            if (sc && sc.scrollHeight > sc.clientHeight + 20) {
+                              const prevTop = sc.scrollTop;
+                              sc.scrollTop = Math.min(80, sc.scrollHeight - sc.clientHeight);
+                              if (sc.scrollTop <= prevTop) bad.push(`.ex-scroll-y failed to scroll on depth screen ${di}`);
+                            }
+                          }
+                        }
+                        Engine.applyDepth(false);
+                        await sleep(80);
+                      }
+
+                      // 4. Visualizer Next Step scroll persistence (mobile Explainer)
+                      if (sz === 'ph' && theme === 'light') {
+                        const treeIdx = (Explainer.screens || []).findIndex(s => s.nodes.some(n => n.matches?.('.viz.kit-tree') || n.querySelector?.('.viz.kit-tree')));
+                        const vizIdx = treeIdx >= 0 ? treeIdx : (Explainer.screens || []).findIndex(s => s.nodes.some(n => (n.matches?.('.viz') || n.querySelector?.('.viz')) && n.querySelector?.('.player [data-a="next"]')));
+                        if (vizIdx >= 0) {
+                          Explainer.show(vizIdx);
+                          await sleep(200);
+                          const sc = document.querySelector('.ex-scroll-y');
+                          const nextBtn = document.querySelector('.ex-card .player [data-a="next"]');
+                          if (sc && nextBtn && sc.scrollHeight > sc.clientHeight + 40) {
+                            const targetTop = Math.min(160, sc.scrollHeight - sc.clientHeight);
+                            sc.scrollTop = targetTop;
+                            await sleep(60);
+                            const before = sc.scrollTop;
+                            if (!nextBtn.disabled) {
+                              nextBtn.click();
+                              await sleep(160);
+                              if (sc.scrollTop === 0 || sc.scrollTop < before - 45) {
+                                bad.push(`explainer visualizer step reset scrollTop (${before} -> ${sc.scrollTop}) on screen ${vizIdx}`);
+                              }
+                              if (!nextBtn.disabled) {
+                                const before2 = sc.scrollTop;
+                                nextBtn.click();
+                                await sleep(160);
+                                if (sc.scrollTop === 0 || sc.scrollTop < before2 - 45) {
+                                  bad.push(`explainer visualizer step 2 reset scrollTop (${before2} -> ${sc.scrollTop}) on screen ${vizIdx}`);
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                      return bad;
+                    })""" + f"({json.dumps(sz)}, {json.dumps(theme)})") or []
+                    for it in ux_bad:
+                        problems.append(f"{tag} {it}")
 
                 for ev in cdp.events:
                     if ev.get("method") == "Runtime.exceptionThrown":

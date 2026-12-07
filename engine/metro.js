@@ -269,7 +269,8 @@ pbar.innerHTML=`<div class="phonebar-in glass"><svg class="ring" viewBox="0 0 36
 document.body.appendChild(pbar);
 const scrim=h("div",{class:"sheet-scrim"});const sheet=h("div",{class:"sheet glass",role:"dialog","aria-modal":"true","aria-label":"Contents"},`<div class="grab" aria-hidden="true"></div><button class="sheet-done" type="button">Done</button>`+headHTML+`<div class="nav">${navHTML()}</div>`);
 document.body.append(scrim,sheet);
-function openSheet(o){sheet.classList.toggle("open",o);scrim.classList.toggle("open",o);if(o)$("a",sheet)?.focus({preventScroll:true})}
+let lastSheetFocus=null;
+function openSheet(o){const was=sheet.classList.contains("open");if(o&&!was)lastSheetFocus=document.activeElement;sheet.classList.toggle("open",o);scrim.classList.toggle("open",o);if(o)$("a",sheet)?.focus({preventScroll:true});else if(was&&lastSheetFocus&&lastSheetFocus.isConnected){lastSheetFocus.focus({preventScroll:true});lastSheetFocus=null}}
 $(".btn-pill",pbar).addEventListener("click",()=>openSheet(true));
 scrim.addEventListener("click",()=>openSheet(false));
 $(".sheet-done",sheet).addEventListener("click",()=>openSheet(false));
@@ -321,7 +322,8 @@ function paintOpt(){$$(".op-mode button",opt).forEach(b=>b.setAttribute("aria-pr
   $$("[data-tr]",opt).forEach(el=>{el.textContent=t(el.dataset.tr)});
   const hasOff=!!window.GUIDE_I18N||$$("[data-id]").length>0;
   $(".op-ld",opt).textContent=t(hasOff?"lang_d_local":"lang_d")}
-function openOptions(o){if(o)paintOpt();opt.classList.toggle("open",o);optScrim.classList.toggle("open",o);if(o)$(".op-done",opt).focus({preventScroll:true})}
+let lastOptFocus=null;
+function openOptions(o){const was=opt.classList.contains("open");if(o){if(!was)lastOptFocus=document.activeElement;paintOpt()}opt.classList.toggle("open",o);optScrim.classList.toggle("open",o);if(o)$(".op-done",opt).focus({preventScroll:true});else if(was&&lastOptFocus&&lastOptFocus.isConnected){lastOptFocus.focus({preventScroll:true});lastOptFocus=null}}
 $(".tb-opt",top).addEventListener("click",()=>openOptions(true));
 $(".op-done",opt).addEventListener("click",()=>openOptions(false));
 optScrim.addEventListener("click",()=>openOptions(false));
@@ -575,6 +577,8 @@ function stepper(viz,steps,render,o={}){
     cap.appendChild(box);
   }
   function show(k,fromPlay){const prev=i;i=Math.max(0,Math.min(S_steps.length-1,k));
+    const trackBar=!fromPlay&&i!==prev&&bar.offsetParent!==null;
+    const barY=trackBar?bar.getBoundingClientRect().top:null;
     const s=S_steps[i];cap.innerHTML=`<div class="st">Step ${i+1} of ${S_steps.length}</div><h4>${String(s.t||"").replace(/^\d+\s·\s/,"")}</h4><p>${s.d||""}</p>`;
     renderPredict(s,i);
     if(i!==prev&&motionOn()){cap.classList.remove("cap-in");void cap.offsetWidth;cap.classList.add("cap-in")}
@@ -583,7 +587,13 @@ function stepper(viz,steps,render,o={}){
     $$(".vprog button",viz).forEach((b,j)=>{b.classList.toggle("past",j<i);b.classList.toggle("now",j===i);b.setAttribute("aria-current",String(j===i))});
     $(".pcount2",bar).textContent=`${i+1}/${S_steps.length}`;
     $('[data-a="back"]',bar).disabled=i===0;$('[data-a="next"]',bar).disabled=i===S_steps.length-1;
-    refill();render(i,prev,!!fromPlay);viz.dispatchEvent(new Event("visualstep",{bubbles:true}));}
+    refill();render(i,prev,!!fromPlay);
+    if(barY!=null){const dy=bar.getBoundingClientRect().top-barY;
+      if(Math.abs(dy)>1&&Math.abs(dy)<240){
+        if(!root.classList.contains("mode-ex"))window.scrollBy({top:dy,behavior:"instant"});
+        else{const sc=bar.closest(".ex-scroll-y");if(sc)sc.scrollTop=Math.max(0,Math.min(sc.scrollTop+dy,sc.scrollHeight-sc.clientHeight))}
+      }}
+    viz.dispatchEvent(new Event("visualstep",{bubbles:true}));}
   function play(on){clearInterval(timer);timer=null;bar.classList.toggle("playing",on);prog.classList.toggle("playing",on);btnPlay.classList.toggle("on",on);
     btnPlay.querySelector("use").setAttribute("href",on?"#i-pause":"#i-play");btnPlay.setAttribute("aria-label",on?"Pause":"Play all steps");
     if(on){players.forEach(p=>p!==api&&p.stop());if(i===S_steps.length-1)show(0,true);else refill();timer=setInterval(()=>{if(i>=S_steps.length-1){play(false);return}show(i+1,true)},ms)}}
@@ -630,14 +640,14 @@ function renderQuiz(box){
   const firstOpen=()=>{const i=items.findIndex(q=>!(st(q)&&st(q).done));return i<0?items.length-1:i};
   let cur=firstOpen();
   function show(i,focus){cur=i;cards.forEach((c,j)=>{c.hidden=j!==i;c.classList.toggle("q-in",j===i&&!!focus)});paintSteps();
-    if(focus){const r=cards[i].getBoundingClientRect();if(r.top<70)box.scrollIntoView({block:"start",behavior:motionOn()?"smooth":"auto"});$(".q-text",cards[i])?.focus({preventScroll:true})}}
+    if(focus){if(!root.classList.contains("mode-ex")){const r=cards[i].getBoundingClientRect();if(r.top<70)box.scrollIntoView({block:"start",behavior:motionOn()?"smooth":"auto"})}$(".q-text",cards[i])?.focus({preventScroll:true})}}
   function paintSteps(){const open=firstOpen();
     steps.innerHTML=items.map((q,j)=>{const s=st(q);const cls=(s&&s.done?(s.ok?"ok":"no"):"")+(j===cur?" now":"");
       return `<button type="button" role="tab" class="${cls}" aria-selected="${j===cur}" aria-label="Question ${j+1}${s&&s.done?(s.ok?", correct":", wrong"):""}" ${j>open?"disabled":""}><i></i></button>`}).join("")+`<span class="q-count">${cur+1} / ${items.length}</span>`;
     $$("button",steps).forEach((b,j)=>b.onclick=()=>show(j,true))}
   function addNext(){cards.forEach((c,j)=>{const s=st(items[j]);if(!s||!s.done||$(".q-next",c))return;
     const last=j===items.length-1;const b=h("button",{class:"vbtn pri q-next",type:"button"},last?`<span>See your score</span>`:`<span>Next question</span>${ic("next")}`);
-    b.onclick=()=>{if(last){sc.scrollIntoView({block:"center",behavior:motionOn()?"smooth":"auto"});sc.classList.remove("pop");void sc.offsetWidth;sc.classList.add("pop")}else show(j+1,true)};c.appendChild(b)})}
+    b.onclick=()=>{if(last){if(!root.classList.contains("mode-ex"))sc.scrollIntoView({block:"center",behavior:motionOn()?"smooth":"auto"});sc.classList.remove("pop");void sc.offsetWidth;sc.classList.add("pop")}else show(j+1,true)};c.appendChild(b)})}
   function paint(){const ans=items.filter(q=>st(q)&&st(q).done);const right=ans.filter(q=>st(q).ok).length;
     sc.innerHTML=`<b>${right}/${items.length}</b><span class="sbar" role="progressbar" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${ans.length}" aria-label="Questions answered"><i style="width:${Math.round(ans.length/items.length*100)}%"></i></span><button class="vbtn" type="button">${ic("reset")}<span>Try again</span></button>`;
     if(ans.length===items.length&&right===items.length&&!box.dataset.cheered){box.dataset.cheered="1";celebrate(sc)}

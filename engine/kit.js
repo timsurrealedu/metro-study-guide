@@ -1165,7 +1165,7 @@ Kit.annotate=(id,o)=>{
   const seen=new Set();
   return E.stepper(S.viz,steps,(i)=>{const s=steps[i],hi=s.hi||[];seen.clear();steps.slice(0,i).forEach(x=>(x.hi||[]).forEach(k=>seen.add(k)));
     $$("mark",S.stage).forEach(m=>{const k=m.dataset.k;m.classList.toggle("on",hi.includes(k));m.classList.toggle("seen",!hi.includes(k)&&seen.has(k))});
-    const first=$("mark.on",S.stage);if(first&&S.stage.scrollHeight>S.stage.clientHeight+4)first.scrollIntoView({block:"nearest"});if(o.on)o.on(i,S.stage,s);},{ms:o.ms||4500});
+    const first=$("mark.on",S.stage);if(first&&S.stage.scrollHeight>S.stage.clientHeight+4){const fr=first.getBoundingClientRect(),sr=S.stage.getBoundingClientRect();S.stage.scrollTo({top:Math.max(0,S.stage.scrollTop+fr.top-sr.top-S.stage.clientHeight/3),behavior:E.motionOn()?"smooth":"auto"})}if(o.on)o.on(i,S.stage,s);},{ms:o.ms||4500});
 };
 
 /* =================================================================

@@ -64,6 +64,9 @@ let screens=null;const home=new Map();
 function keep(n){if(!home.has(n)){const ph=document.createComment("ex");n.before(ph);home.set(n,ph)}return n}
 function build(){
   const S=[];const add=s=>{s.nodes.forEach(keep);S.push(s)};
+  const depthOn=!E.getDepth||E.getDepth();
+  const checksOn=!E.getChecks||E.getChecks();
+  const isHiddenKid=b=>(!depthOn&&b.matches("details.depth"))||(!checksOn&&b.matches(".mcheck,.drill,.predict"));
   const hero=$(".hero-card"),ov=$(".overview");
   if(hero)add({kind:"hero",group:"start",nodes:[hero],text:[],part:null,ch:null,label:G.title});
   if(ov)add({kind:"map",group:"start",nodes:[ov],text:[],part:null,ch:null,label:"Route map"});
@@ -75,21 +78,34 @@ function build(){
       [...c.children].forEach(el=>{
         if(el.matches(".ch-head,.ch-foot"))return;
         if(el.matches(".beat")){
-          const isDepthOnly=!!el.querySelector("details.depth")&&!el.querySelector(".viz,.eq,.tbl-wrap,.nameit,.mcheck,.drill");
-          if(isDepthOnly&&E.getDepth&&!E.getDepth())return;
-          const isCheckOnly=!!el.querySelector(".mcheck,.drill")&&!el.querySelector(".viz,.eq,.tbl-wrap,.nameit,details.depth");
-          if(isCheckOnly&&E.getChecks&&!E.getChecks())return;
-          const h3=$(":scope>h3",el),kids=[...el.children].filter(b=>b!==h3);
+          const h3=$(":scope>h3",el),allKids=[...el.children].filter(b=>b!==h3);
+          const hadHidden=allKids.some(isHiddenKid);
+          const kids=allKids.filter(b=>!isHiddenKid(b));
+          const hasSubstantive=kids.some(b=>!b.matches("p,.caption"));
+          if(hadHidden&&(!kids.length||!hasSubstantive))return;
+          let h3Use=h3;
+          if(h3&&hadHidden&&h3.dataset.eb){
+            const eb=h3.dataset.eb;
+            let nextEb=eb;
+            if(!depthOn)nextEb=nextEb.replace(/\s*[&+]\s*(exam\s+)?depth\b/i,"").trim();
+            if(!checksOn)nextEb=nextEb.replace(/\bquick\s+checks?\s*[&+]\s*/i,"").trim();
+            if(nextEb&&nextEb!==eb){h3Use=h3.cloneNode(true);h3Use.dataset.eb=nextEb}
+          }
           const hasMedia=kids.some(b=>!isText(b)&&!isAside(b));
           const text=[];let media=0;
           kids.forEach(b=>{keep(b);if(!hasMedia){text.push(b)}else if(isText(b)&&!media){text.push(b)}else{media++}});
-          S.push({...base,kind:"sec",h3,nodes:kids,text,media,calls:0,chars:0});
+          S.push({...base,kind:"sec",h3:h3Use,nodes:kids,text,media,calls:0,chars:0});
           return;
         }
         if(!el.matches(".sec")){add({...base,kind:"media",nodes:[el],text:[],h3:null});return}
-        const h3=$(":scope>h3",el);let cur=null;
+        const h3=$(":scope>h3",el);
+        const secKids=[...el.children].filter(b=>b!==h3);
+        const secHadHidden=secKids.some(isHiddenKid);
+        const visSecKids=secKids.filter(b=>!isHiddenKid(b));
+        if(secHadHidden&&(!visSecKids.length||!visSecKids.some(b=>!b.matches("p,.caption"))))return;
+        let cur=null;
         const start=()=>{cur={...base,kind:"sec",h3,nodes:[],text:[],media:0,calls:0,chars:0};S.push(cur)};
-        [...el.children].forEach(b=>{if(b===h3)return;
+        visSecKids.forEach(b=>{
           if(b.matches(".cp-list")){[...b.children].forEach(d=>{
             const body=d.matches("details.cp")&&$(".cp-body",d);
             if(!body){keep(d);start();cur.nodes.push(d);cur.media++;return}
@@ -119,10 +135,10 @@ ex.innerHTML=`<div class="ex-top">
     <div class="ex-acts" role="group" aria-label="Reading mode and options"><button class="ex-pill ex-scroll" type="button" title="Scroll mode: the whole guide on one page" aria-label="Switch to scroll mode">${SVG.scroll}<span>Scroll</span></button><button class="ex-pill ex-opt" type="button" aria-haspopup="dialog" aria-label="Options">${ic("sliders")}<span>Options</span></button><button class="ex-pill ex-fs fs-btn" type="button" aria-label="Full screen" title="Full screen" hidden><svg class="ic fs-on" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="ic fs-off" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg><span class="lbl">Full screen</span></button></div>
     <div class="ex-bars" aria-hidden="true"></div>
   </div>
-  <div class="ex-stage"><div class="ex-card" aria-live="polite"><div class="ex-text"></div><div class="ex-media"></div></div></div>
+  <div class="ex-stage"><div class="ex-card"><div class="ex-text"></div><div class="ex-media"></div></div></div>
   <div class="ex-bot">
+    <div class="ex-meta"><span class="ex-count" aria-live="polite"></span><span class="ex-tools"><button class="ex-pill tts-btn ex-tts" type="button" aria-pressed="false" aria-label="Listen"${E.ttsSupported?"":" hidden"}>${ic("speaker")}<span>${E.t("listen")}</span></button><button class="ex-pill ex-trybtn" type="button" aria-expanded="false" aria-controls="ex-try" hidden>${ic("sliders")}<span>Try it yourself</span></button><span class="ex-done"></span></span></div>
     <div class="ex-nav"><button class="ex-prev" type="button">${ic("back")}<span>Back</span></button><button class="ex-next" type="button"><span>Next</span>${ic("next")}</button></div>
-    <div class="ex-meta"><span class="ex-count"></span><span class="ex-tools"><button class="ex-pill tts-btn ex-tts" type="button" aria-pressed="false" aria-label="Listen"${E.ttsSupported?"":" hidden"}>${ic("speaker")}<span>${E.t("listen")}</span></button><button class="ex-pill ex-trybtn" type="button" aria-expanded="false" aria-controls="ex-try" hidden>${ic("sliders")}<span>Try it yourself</span></button><span class="ex-done"></span></span></div>
   </div>`;
 document.body.appendChild(ex);
 /* sliders sheet (narrow screens): the visual's sliders live here while the screen is shown */
@@ -132,7 +148,7 @@ const card=$(".ex-card",ex),txt=$(".ex-text",ex),med=$(".ex-media",ex),stage=$("
 const bars=$(".ex-bars",ex),wt=$(".ex-wt",ex),badge=$(".ex-where .lbadge",ex),count=$(".ex-count",ex),doneBox=$(".ex-done",ex);
 let cur=-1,shown=[];
 const tryBtn=$(".ex-trybtn",ex),tryBody=$(".ex-try-b",trySheet);
-let moved=[],made=[],arranged=null,nextBase="Next",pendingLast=false,pgEl=null;const pg={stops:[0],i:0};const painted=new Map();
+let moved=[],made=[],arranged=null,nextBase="Next",pendingLast=false,pgEl=null,fitT=0;const pg={stops:[0],i:0};const painted=new Map();
 /* sub-nodes moved for one screen (a visual's caption, player, sliders) go back to their own place */
 function moveTo(n,into){const ph=document.createComment("exm");n.before(ph);into.appendChild(n);moved.push([n,ph])}
 function restoreMoved(){moved.reverse().forEach(([n,ph])=>{if(ph.parentNode)ph.parentNode.insertBefore(n,ph);ph.remove()});moved=[];made.forEach(m=>m.remove());made=[];
@@ -172,7 +188,7 @@ function show(i,dir){
   store.set("exPos",s.key);
   // slide in
   card.classList.remove("in-l","in-r");void card.offsetWidth;if(dir&&E.motionOn())card.classList.add(dir>0?"in-r":"in-l");
-  requestAnimationFrame(fit);setTimeout(fit,400);
+  clearTimeout(fitT);requestAnimationFrame(()=>fit(false));fitT=setTimeout(()=>fit(true),350);
   E.fitAll&&E.fitAll();
 }
 /* fit (v1.2): every screen fits the viewport with no scrolling.
@@ -183,7 +199,10 @@ function show(i,dir){
       window that follows the current step.
    3. shrink a little (never below a readable floor).
    4. otherwise split the screen into parts: Next shows the next part ("More"). */
-function wideNow(){const hasBody=[...txt.children].some(n=>n.tagName!=="H3"&&!n.classList.contains("ex-vpanel"));
+function wideNow(){
+  const textParas=[...txt.children].filter(n=>n.tagName!=="H3"&&!n.classList.contains("ex-vpanel"));
+  const hasOpenDepth=!!med.querySelector("details.depth[open]");
+  const hasBody=textParas.length>0&&!(hasOpenDepth&&textParas.length===1&&textParas[0].tagName==="P"&&len(textParas[0])<240);
   if(med.querySelector(".cmp-wide,.tbl-wide"))return false;
   const v=med.querySelector(":scope>.viz");const panel=!!(v&&$(":scope>.player",v));
   return roomy()&&!!med.childNodes.length&&(hasBody||panel)}
@@ -193,13 +212,13 @@ function arrange(wide){
   const parts=[$(":scope>.player",v),$(":scope>.viz-cap",v),...$$(":scope>.ctl",v)].filter(Boolean);if(!parts.some(n=>n.matches(".player")))return;
   const panel=h("div",{class:"viz ex-vpanel"+(v.classList.contains("kit")?" kit":"")});txt.appendChild(panel);made.push(panel);parts.forEach(n=>moveTo(n,panel));
 }
-function fit(){
+function fit(keep=false){
   if(cur<0)return;let wide=wideNow();
   if(arranged&&arranged.i===cur&&arranged.room===roomy())wide=arranged.wide;
   if(!arranged||arranged.i!==cur||arranged.wide!==wide){restoreMoved();arrange(wide);arranged={i:cur,wide,room:roomy()}}
-  refit(false);
+  refit(!!keep);
   /* a heading-only screen that needs parts in one column: try heading left, content right */
-  if(!wide&&roomy()&&card.classList.contains("paged")&&txt.childNodes.length){restoreMoved();arrange(true);arranged={i:cur,wide:true,room:true};refit(false)}
+  if(!wide&&roomy()&&card.classList.contains("paged")&&txt.childNodes.length&&!card.querySelector("details.depth[open]")){restoreMoved();arrange(true);arranged={i:cur,wide:true,room:true};refit(!!keep)}
 }
 function roomy(){return innerWidth>=900&&innerWidth>innerHeight*1.1}
 function resetFit(){
@@ -229,45 +248,54 @@ function squeeze(avail,keepTop,keep,floor=.72){
     if(svgs[0]){const g=svgs[0],gh=g.getBoundingClientRect().height,want=gh-over();if(want/gh>=Math.min(floor,.4)){g.classList.add("ex-fit");g.style.maxHeight=Math.floor(want)+"px"}}}
   return over();
 }
-function refit(keep){
+function refit(keep,anchorEl){
   if(cur<0)return;
+  const restore=keep?{
+    cardTop:card.scrollTop,medTop:med.scrollTop,txtTop:txt.scrollTop,
+    anchorEl:anchorEl&&anchorEl.isConnected?anchorEl:null,
+    anchorY:anchorEl&&anchorEl.isConnected?anchorEl.getBoundingClientRect().top:null
+  }:null;
   const w0=$(".ex-win",med),keepTop=w0?w0.scrollTop:0;
-  resetFit();txt.style.zoom="";med.style.height="";med.classList.remove("paged","more","ex-scroll-y");txt.style.height="";txt.classList.remove("paged","more");
-  card.style.height="";card.scrollTop=0;card.classList.remove("scroll","paged","more","ex-scroll-y");pgEl=med;
+  resetFit();txt.style.zoom="";med.style.height="";med.classList.remove("paged","more","ex-scroll-y");txt.style.height="";txt.classList.remove("paged","more","ex-scroll-y");
+  card.style.height="";if(!keep)card.scrollTop=0;card.classList.remove("scroll","paged","more","ex-scroll-y");pgEl=med;
   const wide=card.classList.contains("two");
   const depthOpen=!!card.querySelector("details.depth[open]");
   card.classList.toggle("head-only",![...txt.children].some(n=>n.tagName!=="H3")&&!!txt.childNodes.length);
-  const cs=getComputedStyle(stage),H=stage.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-4;
-  const parts=()=>{pgEl=card;card.style.height=H+"px";card.classList.add("paged");if(!wide||depthOpen)card.classList.add("ex-scroll-y");return setPages(stopsFor(H),keep)};
-  if(wide&&!depthOpen&&txt.scrollHeight>H)txt.style.zoom=Math.max(.82,H/txt.scrollHeight).toFixed(3);
+  const cs=getComputedStyle(stage),H=Math.max(160,stage.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-4);
+  const parts=()=>{pgEl=card;card.style.height=H+"px";card.classList.add("paged","ex-scroll-y");return setPages(stopsFor(H),keep,restore)};
+  if(wide&&txt.scrollHeight>H){
+    if(!depthOpen&&H/txt.scrollHeight>=.82)txt.style.zoom=(H/txt.scrollHeight).toFixed(3);
+    else{txt.style.height=H+"px";txt.classList.add("paged","ex-scroll-y")}
+  }
   if(!med.childNodes.length){
     if(txt.scrollHeight>H){const z=H/txt.scrollHeight;if(!depthOpen&&z>=.8)txt.style.zoom=z.toFixed(3);else return parts()}
-    return setPages([0])}
+    return setPages([0],keep,restore)}
   const tH=wide?0:txt.offsetHeight+(txt.childNodes.length?14:0),avail=H-tH,over=()=>med.scrollHeight-avail;
   if(depthOpen&&over()>0){
-    if(wide){pgEl=med;med.style.height=avail+"px";med.classList.add("paged","ex-scroll-y");card.classList.add("paged");return setPages(stopsFor(avail),keep)}
+    if(wide){pgEl=med;med.style.height=avail+"px";med.classList.add("paged","ex-scroll-y");card.classList.add("paged");return setPages(stopsFor(avail),keep,restore)}
     return parts();
   }
   const v=med.querySelector(":scope>.viz"),stepped=!!(v&&$(".player",card));
   // narrow screens: sliders to the sheet when they don't fit
   if(!wide&&v&&over()>0&&!tryBody.childNodes.length){const c=$$(":scope>.ctl",v);if(c.length){c.forEach(n=>moveTo(n,tryBody));tryBtn.hidden=false}}
-  if(squeeze(avail,keepTop,keep)<=0)return setPages([0]);
+  const keepPagedStepped=!!(keep&&restore&&restore.cardTop>12&&!wide&&stepped&&tH>0);
+  if(!keepPagedStepped&&squeeze(avail,keepTop,keep)<=0)return setPages([0],keep,restore);
   // a visual that can't share a small screen with its words: words first, then the whole visual ("More")
   if(!wide&&stepped&&tH>0){resetFit();
     const after=[...med.children].filter(n=>n!==v&&(v.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING));
     const extra=after.length?med.scrollHeight-(v.getBoundingClientRect().bottom-med.getBoundingClientRect().top):0;
     if(squeeze(H+extra,keepTop,keep,.66)<=0){pgEl=card;card.style.height=H+"px";card.classList.add("paged","ex-scroll-y");
       const at=n=>Math.round(n.getBoundingClientRect().top-card.getBoundingClientRect().top+card.scrollTop);
-      const S=[0,at(v)];if(after.length&&card.scrollHeight-S[1]>H+1)S.push(at(after[0]));return setPages(S,keep)}
+      const S=[0,at(v)];if(after.length&&card.scrollHeight-S[1]>H+1)S.push(at(after[0]));return setPages(S,keep,restore)}
     resetFit();squeeze(avail,keepTop,keep)}
   // shrink a little (never below a readable floor)
   const mH=med.scrollHeight,kind=screens[cur].kind;
   const floor=med.querySelector(".quiz,.flash,.sorter")?.9:med.querySelector("details.cp,.grid2,.grid3,.terms,.steps,.tbl-wrap,.callout,.kit-html,.hn,table")?.88:kind==="map"?.8:.74;
   if(avail/mH>=floor){let z=avail/mH;med.style.zoom=z.toFixed(3);
     for(let k=0;k<3;k++){const real=med.getBoundingClientRect().height;if(real<=avail+1)break;z=z*avail/real;if(z<floor)break;med.style.zoom=z.toFixed(3)}
-    if(med.getBoundingClientRect().height<=avail+1)return setPages([0]);med.style.zoom=""}
+    if(med.getBoundingClientRect().height<=avail+1)return setPages([0],keep,restore);med.style.zoom=""}
   // split into parts
-  if(wide){pgEl=med;med.style.height=avail+"px";med.classList.add("paged");card.classList.add("paged");return setPages(stopsFor(avail),keep)}
+  if(wide){pgEl=med;med.style.height=avail+"px";med.classList.add("paged","ex-scroll-y");card.classList.add("paged");return setPages(stopsFor(avail),keep,restore)}
   parts();
 }
 /* where a part may start: the top of a block, a table row, a list item, an option… */
@@ -280,8 +308,31 @@ function stopsFor(H){
     if(best==null)best=s+H-28;S.push(best);s=best}
   return S;
 }
-function setPages(S,keep){
-  pg.stops=S;pg.i=pendingLast?S.length-1:keep?Math.min(pg.i,S.length-1):0;pendingLast=false;goPage(pg.i,false);
+function setPages(S,keep,restore){
+  pg.stops=S;
+  if(keep&&restore){
+    pendingLast=false;
+    const el=pgEl||med;
+    const maxEl=Math.max(0,el.scrollHeight-el.clientHeight);
+    if(el===card)el.scrollTop=Math.min(restore.cardTop,maxEl);
+    else if(el===med)el.scrollTop=Math.min(restore.medTop,maxEl);
+    if(restore.txtTop&&txt.classList.contains("ex-scroll-y")){
+      txt.scrollTop=Math.min(restore.txtTop,Math.max(0,txt.scrollHeight-txt.clientHeight));
+    }
+    if(restore.anchorEl&&restore.anchorY!=null&&restore.anchorEl.isConnected&&el.classList.contains("ex-scroll-y")&&el.contains(restore.anchorEl)){
+      const dy=restore.anchorEl.getBoundingClientRect().top-restore.anchorY;
+      if(Math.abs(dy)>1&&Math.abs(dy)<240)el.scrollTop=Math.max(0,Math.min(el.scrollTop+dy,maxEl));
+    }
+    if(S.length>1){syncScroll()}
+    else{
+      pg.i=0;el.classList.remove("more");
+      $(".ex-prev",ex).disabled=cur===0;
+      $(".ex-next span",ex).textContent=nextBase;
+      count.textContent=count.dataset.base||"";
+    }
+    return;
+  }
+  pg.i=pendingLast?S.length-1:keep?Math.min(pg.i,S.length-1):0;pendingLast=false;goPage(pg.i,false);
 }
 function goPage(i,smooth=true){
   pg.i=Math.max(0,Math.min(pg.stops.length-1,i));const n=pg.stops.length,more=pg.i<n-1;
@@ -303,7 +354,8 @@ function syncScroll(){
   if(!pgEl||!pgEl.classList.contains("ex-scroll-y")||pg.stops.length<2)return;
   const top=pgEl.scrollTop,atEnd=top+pgEl.clientHeight>=pgEl.scrollHeight-12;
   let idx=pg.stops.length-1;
-  if(!atEnd){idx=0;for(let k=0;k<pg.stops.length;k++)if(top>=pg.stops[k]-24)idx=k}
+  if(!atEnd){idx=0;for(let k=0;k<pg.stops.length;k++)if(top>=pg.stops[k]-24)idx=k;
+    if(pgEl.scrollHeight-(top+pgEl.clientHeight)>36)idx=Math.min(idx,pg.stops.length-2)}
   pg.i=idx;
   const n=pg.stops.length,more=!atEnd&&idx<n-1;
   pgEl.classList.toggle("more",more&&n>1);
@@ -314,26 +366,30 @@ function syncScroll(){
 card.addEventListener("scroll",syncScroll,{passive:true});
 med.addEventListener("scroll",syncScroll,{passive:true});
 med.addEventListener("scroll",e=>{if(e.target.classList&&e.target.classList.contains("ex-win"))winEdges(e.target)},true);
-card.addEventListener("visualstep",()=>requestAnimationFrame(()=>{refit(true);follow(true)}));
-med.addEventListener("quizpaint",e=>{painted.set(e.target,e.detail);requestAnimationFrame(()=>refit(true))});
-med.addEventListener("click",e=>{if(e.target.closest(".quiz,.flash,.sorter,.drill"))setTimeout(()=>refit(true),80)});
-card.addEventListener("drillchange",()=>setTimeout(()=>refit(true),80)); /* v1.3: drills & predict grow when checked */
+card.addEventListener("visualstep",e=>{const anchor=e.target?.querySelector?.(".player")||$(".player",card)||e.target;requestAnimationFrame(()=>{refit(true,anchor);follow(true)})});
+med.addEventListener("quizpaint",e=>{painted.set(e.target,e.detail);requestAnimationFrame(()=>refit(true,e.target))});
+med.addEventListener("click",e=>{if(e.target.closest(".quiz,.flash,.sorter,.drill"))setTimeout(()=>refit(true,e.target),80)});
+card.addEventListener("drillchange",e=>setTimeout(()=>refit(true,e.target),80)); /* v1.3: drills & predict grow when checked */
 tryBtn.addEventListener("click",()=>trySheet.hidden?openTry():closeTry());
 $(".ex-tts",ex).addEventListener("click",e=>E.speakScope&&E.speakScope(card,e.currentTarget));
 $(".ex-try-done",trySheet).addEventListener("click",()=>{closeTry();tryBtn.focus()});
-med.addEventListener("toggle",()=>requestAnimationFrame(()=>refit(true)),true);
-txt.addEventListener("toggle",()=>requestAnimationFrame(()=>refit(true)),true);
+med.addEventListener("toggle",e=>requestAnimationFrame(()=>refit(true,e.target)),true);
+txt.addEventListener("toggle",e=>requestAnimationFrame(()=>refit(true,e.target)),true);
 function rebuild(){
   if(!root.classList.contains("mode-ex")){screens=null;return}
-  const grp=screens&&screens[cur]?screens[cur].group:null;
+  const prevS=screens&&screens[cur]?screens[cur]:null;
+  const grp=prevS?prevS.group:null;
+  const prevK=grp?screens.filter(x=>x.group===grp).indexOf(prevS):0;
+  const anchorNodes=prevS?prevS.nodes.slice():[];
   returnNodes();screens=build();
-  let idx=grp?screens.findIndex(x=>x.group===grp):-1;
+  let idx=anchorNodes.length?screens.findIndex(x=>anchorNodes.some(n=>x.nodes.includes(n))):-1;
+  if(idx<0&&grp){const grpScreens=screens.filter(x=>x.group===grp);if(grpScreens.length)idx=grpScreens[Math.min(Math.max(0,prevK),grpScreens.length-1)].i}
   if(idx<0)idx=Math.min(Math.max(0,cur),screens.length-1);
   show(idx,0);
 }
 document.addEventListener("depthchange",rebuild);
 document.addEventListener("checkschange",rebuild);
-let rT=0;addEventListener("resize",()=>{if(!root.classList.contains("mode-ex"))return;clearTimeout(rT);rT=setTimeout(fit,120)});
+let rT=0;addEventListener("resize",()=>{if(!root.classList.contains("mode-ex"))return;clearTimeout(rT);rT=setTimeout(()=>fit(true),120)});
 
 /* ---------------------------------------------------------- enter / leave */
 function posFromScroll(){
@@ -392,14 +448,16 @@ document.addEventListener("click",e=>{
 
 /* keys and swipes */
 document.addEventListener("keydown",e=>{
-  if(!root.classList.contains("mode-ex")||e.defaultPrevented)return;const t=e.target;
+  if(!root.classList.contains("mode-ex")||e.defaultPrevented)return;
+  if(document.querySelector(".optsheet.open,.sheet.open,.fontpop.open,.kw-modal"))return;
+  const t=e.target;
   if(t.closest&&t.closest("input,textarea,select,[contenteditable],.viz,.segc,.q-steps,.drill"))return;
   if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();$(".ex-next",ex).click()}
   else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();back()}
   else if(e.key==="Escape"&&!trySheet.hidden){closeTry();tryBtn.focus()}});
 let sx=0,sy=0,ok=false;
 function hasHScroll(el){for(;el&&el!==stage;el=el.parentElement)if(el.scrollWidth>el.clientWidth+2)return true;return false}
-stage.addEventListener("touchstart",e=>{const t=e.target;ok=!(t.closest&&t.closest("input,.viz-stage,.ctl,.segc,.tbl-wrap,.mmap,.drill,.eq,.eq-scroll,.kd-m,.sorter"))&&!hasHScroll(t);const p=e.touches[0];sx=p.clientX;sy=p.clientY},{passive:true});
+stage.addEventListener("touchstart",e=>{const t=e.target;ok=!(t.closest&&t.closest("input,pre,.viz-stage,.ctl,.segc,.tbl-wrap,.mmap,.drill,.eq,.eq-scroll,.kd-m,.sorter"))&&!hasHScroll(t);const p=e.touches[0];sx=p.clientX;sy=p.clientY},{passive:true});
 stage.addEventListener("touchend",e=>{if(!ok)return;const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){if(dx<0)$(".ex-next",ex).click();else back()}},{passive:true});
 
 /* no boot overlay (e.g. stripped page): honour the saved mode straight away */
@@ -412,7 +470,7 @@ const fsOk=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 const fsFloat=h("button",{class:"fs-btn fs-float",type:"button","aria-label":"Exit full screen",title:"Exit full screen"},'<svg class="ic" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>');
 document.body.appendChild(fsFloat);
 function fsPaint(){const on=!!fsEl()||root.classList.contains("fs-lite");root.classList.toggle("is-fs",on);$$(".fs-btn").forEach(b=>{b.hidden=false;const l=on?"Exit full screen":"Full screen";b.setAttribute("aria-label",l);b.title=l;const s=b.querySelector(".lbl");if(s)s.textContent=on?"Exit":"Full screen"});
-  if(root.classList.contains("mode-ex"))setTimeout(fit,150)}
+  if(root.classList.contains("mode-ex"))setTimeout(()=>fit(true),150)}
 function fsLite(){root.classList.toggle("fs-lite");fsPaint()}
 document.addEventListener("click",e=>{const b=e.target.closest(".fs-btn");if(!b)return;
   if(root.classList.contains("fs-lite"))return fsLite();
