@@ -32,6 +32,7 @@ const SPRITE=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
 <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></symbol>
+<symbol id="i-timmy" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2.5"/></symbol>
 <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r=".6" fill="currentColor"/><circle cx="4.5" cy="12" r=".6" fill="currentColor"/><circle cx="4.5" cy="17.5" r=".6" fill="currentColor"/></symbol>
 <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol><symbol id="i-train" viewBox="0 0 24 24"><rect x="5.5" y="2.5" width="13" height="14" rx="3.5"/><path d="M5.5 9.5h13M9 13.5h.01M15 13.5h.01M8.5 16.5 6.5 21M15.5 16.5l2 4.5M7.5 19h9"/></symbol>
@@ -54,7 +55,7 @@ const I18N={
   en:{opt:"Options",done:"Done",mode:"Reading mode",scroll:"Scroll page",explain:"Explainer",
     mode_ex:"One bite at a time, visual-first. Tap Next to move on.",
     mode_sc:"The whole guide on one page. Scroll at your own pace.",
-    app:"Appearance",app_d:"Auto matches your device's light or dark setting.",auto:"Auto",light:"Light",dark:"Dark",
+    app:"Appearance",app_d:"Auto matches your device's light or dark setting.",auto:"Auto",light:"Light",dark:"Dark",timmy:"Timmy",
     anim:"Animations",anim_d:"Moving parts in the visuals. Turn off to keep everything still.",
     depth:"Exam Depth",depth_d:"Show Exam Depth drawers and Go Deeper screens.",
     checks:"Quick checks",checks_d:"Show in-station ADHD micro-checks, drills & tap-to-predict questions.",
@@ -80,7 +81,7 @@ const I18N={
   id:{opt:"Opsi",done:"Selesai",mode:"Mode baca",scroll:"Gulir halaman",explain:"Penjelas",
     mode_ex:"Satu langkah tiap layar, fokus visual. Ketuk Lanjut.",
     mode_sc:"Seluruh panduan dalam satu halaman. Gulir sesuai ritme Anda.",
-    app:"Tampilan",app_d:"Otomatis mengikuti tema terang atau gelap perangkat.",auto:"Otomatis",light:"Terang",dark:"Gelap",
+    app:"Tampilan",app_d:"Otomatis mengikuti tema terang atau gelap perangkat.",auto:"Otomatis",light:"Terang",dark:"Gelap",timmy:"Timmy",
     anim:"Animasi",anim_d:"Gerakan pada visual. Matikan agar tetap diam.",
     depth:"Kedalaman Ujian",depth_d:"Tampilkan laci Kedalaman Ujian dan layar Bahas Lebih Dalam.",
     checks:"Latihan singkat",checks_d:"Tampilkan latihan singkat ADHD, drill & pertanyaan prediksi di tiap stasiun.",
@@ -229,6 +230,7 @@ top.innerHTML=`<div class="topbar-in glass">
    <button type="button" data-t="auto" title="Follow my device" aria-label="Appearance: follow my device">${ic("auto")}<span class="lbl">Auto</span></button>
    <button type="button" data-t="light" title="Light" aria-label="Appearance: light">${ic("sun")}<span class="lbl">Light</span></button>
    <button type="button" data-t="dark" title="Dark" aria-label="Appearance: dark">${ic("moon")}<span class="lbl">Dark</span></button>
+   <button type="button" data-t="timmy" title="Timmy's Touch (Gruvbox CAD)" aria-label="Appearance: Timmy's Touch">${ic("timmy")}<span class="lbl">Timmy</span></button>
  </div>
  <button class="tb-opt" type="button" aria-haspopup="dialog">${ic("sliders")}<span>Options</span></button></div>`;
 main.prepend(top);
@@ -239,10 +241,10 @@ matchMedia("(min-width:1100px)").addEventListener?.("change",e=>{$(".btn-side",t
 $(".btn-depth",top).addEventListener("click",()=>applyDepth(!depthOn));
 $(".btn-checks",top).addEventListener("click",()=>applyChecks(!checksOn));
 $(".btn-motion",top).addEventListener("click",()=>applyMotion(motionOn()?"off":"on"));
-const TH=["auto","light","dark"],compactBar=matchMedia("(max-width:600px)");
+const TH=["auto","light","dark","timmy"],compactBar=matchMedia("(max-width:600px)");
 $$(".seg-theme button",top).forEach(b=>b.addEventListener("click",()=>{
   /* on phones only the current mode shows; tapping it moves to the next one */
-  if(compactBar.matches&&b.dataset.t===theme){const n=TH[(TH.indexOf(theme)+1)%3];applyTheme(n);showToast(`<span class="ti" style="background:var(--lc);color:var(--lc-on)">${ic(n==="auto"?"auto":n==="light"?"sun":"moon")}</span><span>${n==="auto"?"Theme follows your device":n==="light"?"Light theme":"Dark theme"}</span>`)}
+  if(compactBar.matches&&b.dataset.t===theme){const n=TH[(TH.indexOf(theme)+1)%TH.length];applyTheme(n);showToast(`<span class="ti" style="background:var(--lc);color:var(--lc-on)">${ic(n==="auto"?"auto":n==="light"?"sun":n==="timmy"?"timmy":"moon")}</span><span>${n==="auto"?"Theme follows your device":n==="light"?"Light theme":n==="timmy"?"Timmy's Touch theme":"Dark theme"}</span>`)}
   else applyTheme(b.dataset.t)}));
 
 /* ---------- navigation (sidebar + sheet share one builder; max two levels) ---------- */
@@ -289,7 +291,7 @@ opt.innerHTML=`<div class="grab" aria-hidden="true"></div><div class="op-head"><
   <div class="op-item"><div class="op-l"><b data-tr="mode">${t("mode")}</b><span class="op-md"></span></div>
    <div class="segc op-mode" role="group" aria-label="Reading mode"><button type="button" data-m="scroll" data-tr="scroll">${t("scroll")}</button><button type="button" data-m="explain" data-tr="explain">${t("explain")}</button></div></div>
   <div class="op-item"><div class="op-l"><b data-tr="app">${t("app")}</b><span data-tr="app_d">${t("app_d")}</span></div>
-   <div class="segc op-theme seg-theme" role="group" aria-label="Appearance"><button type="button" data-t="auto">${ic("auto")} <span data-tr="auto">${t("auto")}</span></button><button type="button" data-t="light">${ic("sun")} <span data-tr="light">${t("light")}</span></button><button type="button" data-t="dark">${ic("moon")} <span data-tr="dark">${t("dark")}</span></button></div></div>
+   <div class="segc op-theme seg-theme" role="group" aria-label="Appearance"><button type="button" data-t="auto">${ic("auto")} <span data-tr="auto">${t("auto")}</span></button><button type="button" data-t="light">${ic("sun")} <span data-tr="light">${t("light")}</span></button><button type="button" data-t="dark">${ic("moon")} <span data-tr="dark">${t("dark")}</span></button><button type="button" data-t="timmy">${ic("timmy")} <span data-tr="timmy">${t("timmy")}</span></button></div></div>
   <div class="op-item"><div class="op-l"><b data-tr="lang">${t("lang")}</b><span class="op-ld" data-tr="lang_d">${t("lang_d")}</span></div>
    <div class="segc op-lang" role="group" aria-label="Language"><button type="button" data-l="en">English</button><button type="button" data-l="id">Indonesia</button></div></div>
   <div class="op-item op-inline"><div class="op-l"><b data-tr="depth">${t("depth")}</b><span data-tr="depth_d">${t("depth_d")}</span></div>
@@ -524,7 +526,8 @@ function stepper(viz,steps,render,o={}){
    <button class="pbtn" type="button" data-a="next" aria-label="Next step">${ic("next")}</button></div>
    <div class="pl-r"><div class="pdots" role="group" aria-label="Steps"></div><span class="pcount2"></span></div>`;
   const stage=$(".viz-stage",viz);
-  const anchor=$(".swipe",viz)||stage;anchor.after(cap);cap.after(bar);
+  const anchor=$(".swipe",viz)||stage;anchor.after(bar);bar.after(cap);
+  const useBox=stage&&$(":scope > .k-use",stage);if(useBox)cap.after(useBox);
   const prog=h("div",{class:"vprog",role:"group","aria-label":"Lesson progress"});prog.style.setProperty("--dur",ms+"ms");
   const syncBars=()=>{
     $(".pdots",bar).innerHTML=S_steps.map((s,i)=>`<button type="button" aria-label="Step ${i+1}: ${String(s.t||"").replace(/<[^>]+>/g,"")}" data-i="${i}"><i></i></button>`).join("");

@@ -190,7 +190,7 @@ function wideNow(){const hasBody=[...txt.children].some(n=>n.tagName!=="H3"&&!n.
 function arrange(wide){
   card.classList.toggle("two",!!wide);ex.classList.toggle("wide",!!wide);
   const v=med.querySelector(":scope>.viz");if(!wide||!v)return;
-  const parts=[$(":scope>.viz-cap",v),$(":scope>.player",v),...$$(":scope>.ctl",v)].filter(Boolean);if(!parts.some(n=>n.matches(".player")))return;
+  const parts=[$(":scope>.player",v),$(":scope>.viz-cap",v),...$$(":scope>.ctl",v)].filter(Boolean);if(!parts.some(n=>n.matches(".player")))return;
   const panel=h("div",{class:"viz ex-vpanel"+(v.classList.contains("kit")?" kit":"")});txt.appendChild(panel);made.push(panel);parts.forEach(n=>moveTo(n,panel));
 }
 function fit(){

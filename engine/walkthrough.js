@@ -452,9 +452,15 @@
       else if (a === "expand") { if (modal) closeModal(); else openModal(steps[curStep].t || fInfo(steps[curStep]).app, bar, svg); }
     });
 
-    let draggingSplit = false, panning = false, movedDist = 0, panStart = null, lastTap = 0;
+    let draggingSplit = false, panning = false, movedDist = 0, panStart = null, lastTap = 0, panUnlocked = false;
     const ptrs = new Map();
     let pinchStart = null;
+    const setPanUnlocked = on => { panUnlocked = !!on; svg.classList.toggle("is-pan-active", panUnlocked); };
+    document.addEventListener("pointerdown", e => { if (panUnlocked && !viz.contains(e.target)) setPanUnlocked(false); }, { passive: true });
+    document.addEventListener("keydown", e => { if (panUnlocked && e.key === "Escape") setPanUnlocked(false); });
+    const guardPinch = e => { if (e.touches.length === 2) e.preventDefault(); };
+    svg.addEventListener("touchstart", guardPinch, { passive: false });
+    svg.addEventListener("touchmove", guardPinch, { passive: false });
     const svgPt = e => {
       const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
       return pt.matrixTransform(svg.getScreenCTM().inverse());
@@ -475,7 +481,7 @@
         draggingSplit = true; svg.setPointerCapture(e.pointerId); e.preventDefault(); return;
       }
       const info = fInfo(steps[curStep]);
-      if (curVB && curVB[2] < info.W - 2) {
+      if (curVB && curVB[2] < info.W - 2 && (e.pointerType !== "touch" || panUnlocked)) {
         panning = true; movedDist = 0;
         panStart = { x: e.clientX, y: e.clientY, px: panX, py: panY };
         svg.classList.add("panning");
@@ -548,11 +554,14 @@
 
       const now = performance.now();
       if (now - lastTap < 300) {
-        const p = svgPt(e), info = fInfo(steps[curStep]);
-        const b = baseVB(steps[curStep], info);
-        if (userZoom > 1.05) { userZoom = 1; panX = 0; panY = 0; }
-        else { userZoom = 2.2; panX = p.x - (b[0] + b[2] / 2); panY = p.y - (b[1] + b[3] / 2); }
-        renderStep(curStep, curStep);
+        const next = !panUnlocked;
+        setPanUnlocked(next);
+        if (next && userZoom <= 1.05) {
+          const p = svgPt(e), info = fInfo(steps[curStep]);
+          const b = baseVB(steps[curStep], info);
+          userZoom = 2.0; panX = p.x - (b[0] + b[2] / 2); panY = p.y - (b[1] + b[3] / 2);
+          renderStep(curStep, curStep);
+        }
         lastTap = 0;
       } else lastTap = now;
     };

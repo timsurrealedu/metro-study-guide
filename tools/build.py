@@ -99,8 +99,8 @@ def lines_css(lines):
     seg = 100 / len(keys)
     stripes = ",".join(f"var(--p{k}-f) {round(i*seg,3)}% {round((i+1)*seg,3)}%" for i, k in enumerate(keys))
     css = [f":root{{{rootL}{alias}--stripes:linear-gradient(90deg,{stripes});}}",
-           f'@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{{rootD}}}}}',
-           f':root[data-theme="dark"]{{{rootD}}}']
+           f'@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]):not([data-theme="timmy"]){{{rootD}}}}}',
+           f':root[data-theme="dark"],:root[data-theme="timmy"]{{{rootD}}}']
     for k in keys:
         css.append(f'.part[data-part="{k}"]{{--pc:var(--p{k});--pt:var(--p{k}-t);--ps:var(--p{k}-s);--pl:var(--p{k}-l);--pf:var(--p{k}-f);'
                    f'--pon:var(--p{k}-on);--pon2:var(--p{k}-on2);--lc:var(--p{k}-f);--lc-d:var(--p{k}-d);--lc-on:var(--p{k}-on);'
@@ -114,8 +114,8 @@ def lines_css(lines):
         L, D = v["light"], v["dark"]
         css.append(f'.part[data-part="{k}"] .viz{{--pc:{L["pc"]};--ps:{L["pc"]};--pt:{L["pt"]};--pf:{L["pc"]}}}')
         dd = f'--pc:{D["pc"]};--ps:{D["pc"]};--pt:{D["pt"]};--pf:{D["pc"]}'
-        css.append(f'@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]) .part[data-part="{k}"] .viz{{{dd}}}}}')
-        css.append(f':root[data-theme="dark"] .part[data-part="{k}"] .viz{{{dd}}}')
+        css.append(f'@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]):not([data-theme="timmy"]) .part[data-part="{k}"] .viz{{{dd}}}}}')
+        css.append(f':root[data-theme="dark"] .part[data-part="{k}"] .viz,:root[data-theme="timmy"] .part[data-part="{k}"] .viz{{{dd}}}')
     return "\n".join(css), toks
 
 # ---------------------------------------------------------------- boot + title card

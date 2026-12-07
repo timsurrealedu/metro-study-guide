@@ -1,9 +1,9 @@
 # Project Sync State
 
-- **Project:** `metrostudyguide`
+- **Project:** `Tools/metrostudyguide`
 - **Repo / Remote:** `https://github.com/timsurrealedu/metro-study-guide`
 - **Primary OS:** `Arch` (has `.git`)
-- **Last Edited On:** `Arch` (`2026-12-05 01:22`)
+- **Last Edited On:** `Arch` (`2026-12-07 11:21`)
 - **Branch:** `main`
-- **Git Status:** `pushed` to `origin/main` (Walkthrough Engine `Kit.gui`/`Kit.board`, global `Exam Depth` & `Quick checks` toggles, `build.py` WebP + `window.ASSETS` dedup, `check.py` edge-clip guard, `tools/audit_marks.py` with quoted-key support, ComPhys Lab working proof `guides/comphys-lab`, and updated `SKILL.md` + `references/04-visual-kits.md`)
+- **Git Status:** `pushed` to `origin/main` (Mobile UX overhaul: playback bar directly below visualizers, side-by-side 2-item `Kit.tree` boards on phones, scroll-safe double-tap pan + 2-finger pinch-to-zoom, mobile spacing/overflow fixes, and Timmy's Touch `timmy` Gruvbox CAD theme)
 - **Next / Notes:** `Ready for Gemini App Tasks Mobile & course-colab-pipeline integration.`

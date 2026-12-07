@@ -134,7 +134,7 @@ function mountAnatomy(S,o={}){
   leg.hidden=true;
   useBox.hidden=true;
   if(Array.isArray(o.legend)&&o.legend.length)setItems(o.legend);
-  return {leg,useBox,setItems,showUse,wire,ensureUse(){if(useBox.hidden){useBox.hidden=false;if(!useBox.parentNode)S.stage.append(useBox);showUse(null,defUse)}}};
+  return {leg,useBox,setItems,showUse,wire,ensureUse(){if(useBox.hidden){useBox.hidden=false;if(!useBox.parentNode){const cap=$(":scope > .viz-cap",S.viz);if(cap)cap.after(useBox);else S.stage.append(useBox)}showUse(null,defUse)}}};
 }
 function mountTabs(S,tabs,onPick){
   if(!tabs||tabs.length<2)return null;
@@ -157,10 +157,23 @@ function mountCamera(S,svg,opts={}){
     `<span class="k-cam-sep" aria-hidden="true"></span>`+
     `<button type="button" class="k-cam-btn k-cam-zbtn" data-cam="out" aria-label="Zoom out">−</button>`+
     `<span class="k-cam-z" hidden>100%</span>`+
-    `<button type="button" class="k-cam-btn k-cam-zbtn" data-cam="in" aria-label="Zoom in">+</button>`
+    `<button type="button" class="k-cam-btn k-cam-zbtn" data-cam="in" aria-label="Zoom in">+</button>`+
+    `<span class="k-cam-sep" aria-hidden="true"></span>`+
+    `<button type="button" class="k-cam-btn k-cam-pan" data-cam="pan" aria-pressed="false" title="Double-tap diagram to pan">Pan</button>`
   );
-  if(svg.parentNode===S.stage)S.stage.insertBefore(bar,svg);else S.stage.append(bar);
-  const zBadge=$(".k-cam-z",bar);
+  const hint=h("div",{class:"k-cam-hint","aria-live":"polite",hidden:true},"Double-tap to pan · Pinch to zoom");
+  if(svg.parentNode===S.stage){S.stage.insertBefore(bar,svg);bar.after(hint)}else{S.stage.append(bar,hint)}
+  const zBadge=$(".k-cam-z",bar),panBtn=$(".k-cam-pan",bar);
+  let panUnlocked=false;
+  const setPanUnlocked=on=>{
+    panUnlocked=!!on;
+    svg.classList.toggle("is-pan-active",panUnlocked);
+    if(panBtn){panBtn.setAttribute("aria-pressed",String(panUnlocked));panBtn.textContent=panUnlocked?"Lock":"Pan"}
+    hint.textContent=panUnlocked?"Pan active · Double-tap or tap outside to scroll":"Double-tap to pan · Pinch to zoom";
+    hint.classList.toggle("is-active",panUnlocked);
+  };
+  document.addEventListener("pointerdown",e=>{if(!panUnlocked||S.viz.contains(e.target))return;setPanUnlocked(false)},{passive:true});
+  document.addEventListener("keydown",e=>{if(panUnlocked&&e.key==="Escape")setPanUnlocked(false)});
   const setPressed=()=>{$$(".k-cam-btn[data-cam='auto'],.k-cam-btn[data-cam='zoom'],.k-cam-btn[data-cam='all']",bar).forEach(b=>b.setAttribute("aria-pressed",b.dataset.cam===mode?"true":"false"))};
   const syncBadge=active=>{if(!zBadge)return;zBadge.hidden=!active||userZoom<=1.01;zBadge.textContent=Math.round(userZoom*100)+"%"};
   const applyVB=vb=>{curVB=vb;svg.setAttribute("viewBox",vb.map(n=>n.toFixed(1)).join(" "))};
@@ -216,7 +229,13 @@ function mountCamera(S,svg,opts={}){
   };
   bar.addEventListener("click",e=>{const b=e.target.closest(".k-cam-btn");if(!b)return;
     const act=b.dataset.cam;
+    if(act==="pan"){
+      const next=!panUnlocked;setPanUnlocked(next);
+      if(next&&svg.dataset.camZoom!=="1"){mode="zoom";userZoom=Math.max(userZoom,1.45);setPressed();focus(lastBox,{isOverview:false,instant:false,keepManual:true})}
+      return;
+    }
     if(act==="in"||act==="out"){
+      if(act==="out"&&userZoom<=1.01&&svg.dataset.camZoom==="1"){mode="all";userZoom=1;panX=0;panY=0;setPressed();setPanUnlocked(false);if(opts.onMode)opts.onMode(mode);return}
       if(act==="in"&&mode==="all"){mode="zoom";userZoom=1.35;setPressed()}
       else userZoom=V.clamp(+(userZoom+(act==="in"?.35:-.35)).toFixed(2),1,2.4);
       if(act==="out"&&userZoom<=1.01){panX=0;panY=0}
@@ -225,14 +244,25 @@ function mountCamera(S,svg,opts={}){
     }
     if(act===mode&&userZoom<=1.01&&!panX&&!panY)return;
     mode=act;userZoom=1;panX=0;panY=0;setPressed();
+    if(act==="all")setPanUnlocked(false);
     if(opts.onMode)opts.onMode(mode);
   });
-  const pts=new Map();let pState=null;
+  const pts=new Map();let pState=null,lastTap={t:0,x:0,y:0};
+  const guardPinch=e=>{if(enabled&&e.touches.length===2)e.preventDefault()};
+  svg.addEventListener("touchstart",guardPinch,{passive:false});
+  svg.addEventListener("touchmove",guardPinch,{passive:false});
   svg.addEventListener("pointerdown",e=>{
-    if(e.button>0||svg.dataset.camZoom!=="1"||!curVB)return;
+    if(!enabled||!curVB||e.button>0)return;
     pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(pts.size===1){pState={kind:"pan",id:e.pointerId,x0:e.clientX,y0:e.clientY,vb:[...curVB],moved:false}}
-    else if(pts.size===2){const a=[...pts.values()];pState={kind:"pinch",d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),z0:userZoom,vb:[...curVB]}}
+    if(pts.size===2){
+      if(stopTw){stopTw();stopTw=null}
+      if(mode==="all"){mode="zoom";setPressed()}
+      const a=[...pts.values()];
+      pState={kind:"pinch",d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2,vb:[...curVB]};
+      return;
+    }
+    const canPan=(e.pointerType!=="touch"&&svg.dataset.camZoom==="1")||(panUnlocked&&svg.dataset.camZoom==="1");
+    pState={kind:canPan?"pan":"tap",id:e.pointerId,x0:e.clientX,y0:e.clientY,vb:[...curVB],moved:false};
   });
   svg.addEventListener("pointermove",e=>{
     if(!pts.has(e.pointerId)||!pState)return;
@@ -247,21 +277,69 @@ function mountCamera(S,svg,opts={}){
       const ny=V.clamp(pState.vb[1]-sdy,0,Math.max(0,natH-pState.vb[3]));
       panX+=(nx-curVB[0]);panY+=(ny-curVB[1]);
       applyVB([nx,ny,pState.vb[2],pState.vb[3]]);
+    } else if(pState.kind==="tap"&&pts.size===1){
+      if(Math.hypot(e.clientX-pState.x0,e.clientY-pState.y0)>=8)pState.moved=true;
     } else if(pState.kind==="pinch"&&pts.size===2){
       const a=[...pts.values()],d1=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
       if(pState.d0>10){
         svg._camDragged=true;
-        userZoom=V.clamp(+(pState.z0*(d1/pState.d0)).toFixed(2),1,2.4);
-        focus(lastBox,{isOverview:false,instant:true,keepManual:true});
+        const scale=d1/pState.d0,minW=Math.min(140,natW),minH=Math.min(110,natH);
+        const newW=V.clamp(pState.vb[2]/scale,minW,natW),newH=V.clamp(pState.vb[3]/scale,minH,natH);
+        const mx1=(a[0].x+a[1].x)/2,my1=(a[0].y+a[1].y)/2;
+        const sx=pState.vb[0]+((pState.mx-r.left)/r.width)*pState.vb[2];
+        const sy=pState.vb[1]+((pState.my-r.top)/r.height)*pState.vb[3];
+        const nx=V.clamp(sx-((mx1-r.left)/r.width)*newW,0,Math.max(0,natW-newW));
+        const ny=V.clamp(sy-((my1-r.top)/r.height)*newH,0,Math.max(0,natH-newH));
+        if(newW>=natW-2&&newH>=natH-2){
+          userZoom=1;panX=0;panY=0;
+          applyVB([0,0,natW,natH]);
+          svg.dataset.camZoom="0";svg.classList.remove("is-zoomed");syncBadge(false);
+        } else {
+          userZoom=V.clamp(+(natW/newW).toFixed(2),1,2.4);
+          applyVB([nx,ny,newW,newH]);
+          svg.dataset.camZoom="1";svg.classList.add("is-zoomed");syncBadge(true);
+        }
       }
     }
   });
-  const endPtr=e=>{pts.delete(e.pointerId);if(!pts.size){svg.classList.remove("is-dragging");pState=null;if(svg._camDragged)setTimeout(()=>{svg._camDragged=false},60)}};
+  const endPtr=e=>{
+    const wasSingleTap=pState&&pState.kind!=="pinch"&&!pState.moved&&e.type==="pointerup"&&e.isPrimary!==false;
+    pts.delete(e.pointerId);
+    if(!pts.size){svg.classList.remove("is-dragging");pState=null;if(svg._camDragged)setTimeout(()=>{svg._camDragged=false},60)}
+    if(wasSingleTap&&enabled&&curVB){
+      const now=performance.now(),dt=now-lastTap.t,dist=Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y);
+      if(dt>40&&dt<340&&dist<36){
+        lastTap={t:0,x:0,y:0};
+        svg._camDragged=true;setTimeout(()=>{svg._camDragged=false},80);
+        const next=!panUnlocked;setPanUnlocked(next);
+        if(next&&svg.dataset.camZoom!=="1"){
+          const r=svg.getBoundingClientRect();
+          const cx=r.width?curVB[0]+((e.clientX-r.left)/r.width)*curVB[2]:natW/2;
+          const cy=r.height?curVB[1]+((e.clientY-r.top)/r.height)*curVB[3]:natH/2;
+          mode="zoom";userZoom=1.45;setPressed();
+          const bw=Math.max(Math.min(140,natW),natW/userZoom),bh=Math.max(Math.min(110,natH),natH/userZoom);
+          applyVB([V.clamp(cx-bw/2,0,Math.max(0,natW-bw)),V.clamp(cy-bh/2,0,Math.max(0,natH-bh)),bw,bh]);
+          svg.dataset.camZoom="1";svg.classList.add("is-zoomed");syncBadge(true);
+        }
+      } else lastTap={t:now,x:e.clientX,y:e.clientY};
+    }
+  };
   svg.addEventListener("pointerup",endPtr);svg.addEventListener("pointercancel",endPtr);
+  svg.addEventListener("wheel",e=>{
+    if(!enabled||(!e.ctrlKey&&!e.metaKey))return;
+    e.preventDefault();
+    if(mode==="all"){mode="zoom";setPressed()}
+    userZoom=V.clamp(+(userZoom*(e.deltaY<0?1.18:0.85)).toFixed(2),1,2.4);
+    if(userZoom<=1.01){userZoom=1;panX=0;panY=0}
+    focus(lastBox,{isOverview:lastIsOv&&mode==="auto"&&userZoom<=1.01,instant:true,keepManual:true});
+  },{passive:false});
+  let camVisible=true;
+  const setNatural=(w,h,cfg={})=>{natW=w;natH=h;viewW=cfg.viewW||w;enabled=cfg.enabled!==false;verticalOnly=!!(cfg.verticalOnly??cfg.narrow);targetAR=cfg.targetAR||(w/Math.max(1,h));boxes=cfg.boxes||[];const show=enabled&&camVisible;bar.hidden=!show;hint.hidden=!show;if(!show)setPanUnlocked(false);if(!curVB||!enabled){applyVB([0,0,natW,natH]);if(!enabled){svg.dataset.camZoom="0";svg.classList.remove("is-zoomed");syncBadge(false)}}};
   return {
     bar,
     get mode(){return mode},
-    setNatural(w,h,cfg={}){natW=w;natH=h;viewW=cfg.viewW||w;enabled=cfg.enabled!==false;verticalOnly=!!(cfg.verticalOnly??cfg.narrow);targetAR=cfg.targetAR||(w/Math.max(1,h));boxes=cfg.boxes||[];bar.hidden=!enabled;if(!curVB||!enabled){applyVB([0,0,natW,natH]);if(!enabled){svg.dataset.camZoom="0";svg.classList.remove("is-zoomed");syncBadge(false)}}},
+    setVisible(v){camVisible=!!v;const show=enabled&&camVisible;bar.hidden=!show;hint.hidden=!show;if(!show)setPanUnlocked(false)},
+    setNatural,
     focus
   };
 }
@@ -1564,14 +1642,14 @@ Kit.tree=(id,o)=>{
     S.stage.insertBefore(dagSvg,svg.nextSibling);
     dagCore=mountDagCore(S,dagSvg,o.memo,{an,hudEl,getPlayer:()=>player,mountPlayer:false});
     dagSvg.classList.add("hide");dagSvg.setAttribute("hidden","");
-    if(dagCore.cam)dagCore.cam.bar.hidden=true;
+    if(dagCore.cam)dagCore.cam.setVisible(false);
     mountTabs(S,[{label:o.memo.treeLabel||"Recursion Tree O(2ⁿ)"},{label:o.memo.dagLabel||"Memoization DAG O(n)"}],idx=>{
       activeMode=idx;
       const isDag=idx===1;
       svg.classList.toggle("hide",isDag);if(isDag)svg.setAttribute("hidden","");else svg.removeAttribute("hidden");
-      if(cam)cam.bar.hidden=isDag||!camEnabled;
+      if(cam)cam.setVisible(!isDag&&camEnabled);
       dagSvg.classList.toggle("hide",!isDag);if(isDag)dagSvg.removeAttribute("hidden");else dagSvg.setAttribute("hidden","");
-      if(dagCore.cam)dagCore.cam.bar.hidden=!isDag||!dagCore.camEnabled;
+      if(dagCore.cam)dagCore.cam.setVisible(isDag&&dagCore.camEnabled);
       if(isDag)dagCore.layout(lastW);else layout(lastW);
       if(player)player.setSteps(isDag?dagCore.steps:steps,0);
     });
