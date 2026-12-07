@@ -6,7 +6,7 @@
     <p class="bigidea">Write tiny answers down once on sticky notes so you never waste time solving the exact same small puzzle twice.</p>
 
     <div class="beat"><h3 data-eb="See it first">Watch duplicate work vanish</h3>
-      <p class="lead">Tap through Steps 1–3 on the <b>Recursion Tree</b> to spot wasted red repeats, then switch to <b>Memoization DAG</b> to watch them merge into 5 cached boxes.</p>
+      <p class="lead">Tap through Steps 1–10 on the <b>Call Tree</b> to watch repeated work pile up in red, then switch to the <b>Saved-Answer Chart</b> (one-way chart) to see repeats merge into 5 boxes.</p>
       <div class="viz" id="tr-memo"></div>
     </div>
 
@@ -285,7 +285,7 @@
     <p class="bigidea">Finding the cheapest route means asking: "Is walking through my neighbor cheaper than my current best trip?" Beware negative rebates!</p>
 
     <div class="beat"><h3 data-eb="See it first">Watch Dijkstra get tricked</h3>
-      <p class="lead">Switch between the three tabs: see Dijkstra lock <span class="m" data-speak="a equals 2">a=2</span> too soon, Bellman-Ford catch a negative loop, and DAG-SP finish in one clean sweep.</p>
+      <p class="lead">Switch between the three tabs: see a greedy picker lock <span class="m" data-speak="a equals 2">a=2</span> too soon, a repeat-checker catch a negative loop, and a one-way order pass finish cleanly.</p>
       <div class="viz" id="net-sp"></div>
     </div>
 
@@ -395,10 +395,10 @@
   data-lede="Separate easy-to-solve from easy-to-check puzzles, and translate one hard puzzle into another.">
 
   <article class="chapter" id="c3-1" data-n="3.1" data-short="P, NP & NPC" data-title="Complexity Classes & Tractability Boundary" data-tag="Venn · P vs NP">
-    <p class="bigidea">Solving a giant Sudoku takes ages, yet checking a friend's finished grid takes seconds—that gap is the heart of P vs. NP.</p>
+    <p class="bigidea">Solving a giant Sudoku takes ages, yet checking a friend's finished grid takes seconds—that gap separates easy-to-solve from easy-to-check puzzles.</p>
 
     <div class="beat"><h3 data-eb="See it first">Tap the map of puzzle difficulty</h3>
-      <p class="lead">Tap any ring or problem badge inside the diagram, then flip <b>Assume P = NP</b> to watch the circles collapse into one.</p>
+      <p class="lead">Tap any ring or puzzle badge inside the diagram, then flip the <b>Assume Fast-to-Solve = Fast-to-Check</b> switch to watch the circles collapse into one.</p>
       <div class="viz" id="venn-pnp"></div>
     </div>
 
@@ -449,8 +449,8 @@
       <div class="viz" id="fl-red"></div>
     </div>
 
-    <div class="beat"><h3 data-eb="Family tree">Watch hardness flow down the DAG</h3>
-      <p class="lead">Step through how <b>CIRCUIT-SAT</b> passes hardness through <b>3-SAT</b> into Clique, Vertex Cover, Subset-Sum, and TSP.</p>
+    <div class="beat"><h3 data-eb="Family tree">Watch hardness flow down the map</h3>
+      <p class="lead">Follow all 12 steps to see how a root logic circuit puzzle translates step-by-step into cliques, vertex covers, number sums, and shortest tours.</p>
       <div class="viz" id="dag-clrs"></div>
     </div>
 

@@ -17,8 +17,8 @@ Kit.tree("tr-memo", {
             id: "f2a", t: "fib(2) = 1", sub: "1 + 0", tag: "first time", edge: "n−1", kind: "decision", role: "v",
             use: "First time fib(2) is solved! A memoized version saves 1 right here.",
             children: [
-              { id: "f1a", t: "fib(1)=1", sub: "base", kind: "leaf", role: "r" },
-              { id: "f0a", t: "fib(0)=0", sub: "base", kind: "leaf", role: "r" }
+              { id: "f1a", t: "fib(1)=1", sub: "base", kind: "leaf", role: "r", use: "Base case: fib(1) stops recursing immediately and returns 1." },
+              { id: "f0a", t: "fib(0)=0", sub: "base", kind: "leaf", role: "r", use: "Base case: fib(0) stops recursing immediately and returns 0." }
             ]
           },
           { id: "f1b", t: "fib(1)=1", sub: "base repeat", edge: "n−2", kind: "leaf", role: "v", use: "Calls base case fib(1) directly." }
@@ -35,18 +35,25 @@ Kit.tree("tr-memo", {
     ]
   },
   steps: [
-    { t: "1. Root call fib(4) splits into fib(3) and fib(2)", d: "To find fib(4), recursion asks for fib(3) on the left and fib(2) on the right.", on: ["f4"], reveal: ["f4", "f3", "f2b"], hud: [{ label: "Calls", val: "1", role: "c" }, { label: "Repeats", val: "0", role: "r" }] },
-    { t: "2. Left branch solves fib(2) = 1 for the first time", d: "Inside fib(3), we solve fib(2) = fib(1) + fib(0) = 1. Next up: fib(3) finishes as 1 + 1 = 2.", on: ["f2a", "f1a", "f0a"], visit: ["f4", "f3", "f1b"], reveal: ["f4", "f3", "f2b", "f2a", "f1a", "f0a", "f1b"], hud: [{ label: "Calls", val: "6", role: "v" }, { label: "fib(2)", val: "solved 1st time", role: "v" }],
+    { t: "1. Start at root fib(4)", d: "We want the 4th Fibonacci number, which adds fib(3) on the left and fib(2) on the right. First, we go down the left branch.", on: ["f4"], reveal: ["f4", "f3", "f2b"], hud: [{ label: "Calls", val: "1", role: "c" }, { label: "Repeats", val: "0", role: "r" }] },
+    { t: "2. Step down into fib(3)", d: "fib(3) cannot answer right away because it needs fib(2) + fib(1) first. It asks for its left child fib(2) next.", on: ["f3"], visit: ["f4"], reveal: ["f4", "f3", "f2b", "f2a", "f1b"], hud: [{ label: "Calls", val: "2", role: "c" }, { label: "Waiting on", val: "fib(2) + fib(1)", role: "v" }] },
+    { t: "3. Reach fib(2) for the first time", d: "This is the first time we see fib(2). It still needs two smaller base pieces—fib(1) and fib(0)—so it keeps splitting downward.", on: ["f2a"], visit: ["f4", "f3"], reveal: ["f4", "f3", "f2b", "f2a", "f1b", "f1a", "f0a"], hud: [{ label: "Calls", val: "3", role: "v" }, { label: "fib(2)", val: "1st visit", role: "v" }] },
+    { t: "4. Hit base case fib(1) = 1", d: "A base case is a known starting value that needs zero extra splits. fib(1) immediately hands 1 back up to fib(2).", on: ["f1a"], visit: ["f4", "f3", "f2a"], reveal: ["f4", "f3", "f2b", "f2a", "f1b", "f1a", "f0a"], hud: [{ label: "Calls", val: "4", role: "r" }, { label: "Returned", val: "1", role: "r" }] },
+    { t: "5. Hit base case fib(0) = 0 → fib(2) = 1", d: "fib(0) is our second starting value and returns 0. Adding 1 + 0 finishes fib(2) = 1, and we climb back up to fib(3).", on: ["f0a"], visit: ["f4", "f3", "f2a", "f1a"], reveal: ["f4", "f3", "f2b", "f2a", "f1b", "f1a", "f0a"], hud: [{ label: "Calls", val: "5", role: "r" }, { label: "fib(2)", val: "1 + 0 = 1", role: "r" }] },
+    { t: "6. Finish fib(3) via base case fib(1) = 1", d: "fib(3) now reads its right child fib(1) = 1 and adds 1 + 1 = 2. Next, fib(4) must solve its right branch fib(2).", on: ["f1b"], visit: ["f4", "f3", "f2a", "f1a", "f0a"], reveal: ["f4", "f3", "f2b", "f2a", "f1b", "f1a", "f0a"], hud: [{ label: "Calls", val: "6", role: "v" }, { label: "fib(3)", val: "1 + 1 = 2", role: "r" }],
       predict: {
         q: "When fib(4) now checks the right branch fib(2), what happens WITHOUT sticky notes?",
         o: [["It re-runs fib(1) and fib(0) all over again", true, "Right! Without a cache, it wastes time rebuilding the whole fib(2) tree."],
-            ["It magically remembers 1 automatically", false, "Only Memoization (switching to the DAG tab) saves and reuses fib(2) = 1."]]
+            ["It magically remembers 1 automatically", false, "Only saving answers (the Saved-Answer Chart tab) lets it reuse fib(2) = 1."]]
       } },
-    { t: "3. Right branch wastes time repeating fib(2)!", d: "Without sticky-note caching, fib(4) solves the exact same fib(2) tree all over again (O(2ⁿ) growth).", on: ["f2b", "f1c", "f0b"], visit: ["f4", "f3", "f2a", "f1a", "f0a", "f1b"], reveal: "all", hud: [{ label: "Total Calls", val: "9 (O(2ⁿ))", role: "k" }, { label: "Wasted", val: "3 red nodes", role: "k" }], overview: true }
+    { t: "7. Right branch repeats fib(2) from scratch!", d: "Because nothing saved our earlier answer fib(2) = 1, fib(4) enters a brand-new copy of fib(2) and repeats all its work.", on: ["f2b"], visit: ["f4", "f3", "f2a", "f1a", "f0a", "f1b"], reveal: "all", hud: [{ label: "Calls", val: "7", role: "k" }, { label: "Repeat!", val: "fib(2) again", role: "k" }] },
+    { t: "8. Wasted repeat call to fib(1) = 1", d: "Inside the duplicate fib(2) branch, the computer recalculates fib(1) = 1 again even though it already computed it earlier.", on: ["f1c"], visit: ["f4", "f3", "f2a", "f1a", "f0a", "f1b", "f2b"], reveal: "all", hud: [{ label: "Calls", val: "8", role: "k" }, { label: "Wasted", val: "2 red nodes", role: "k" }] },
+    { t: "9. Wasted repeat call to fib(0) = 0", d: "It recalculates fib(0) = 0 one more time, then finally returns fib(2) = 1 so fib(4) finishes as 2 + 1 = 3.", on: ["f0b"], visit: ["f4", "f3", "f2a", "f1a", "f0a", "f1b", "f2b", "f1c"], reveal: "all", hud: [{ label: "Total Calls", val: "9 (O(2ⁿ))", role: "k" }, { label: "Wasted", val: "3 red nodes", role: "k" }] },
+    { t: "10. Full call tree: why work explodes", d: "Zoomed out across all 9 nodes: for bigger inputs n, red duplicate subtrees double every step unless we save answers in a chart.", on: ["f4"], visit: ["f3", "f2a", "f1a", "f0a", "f1b", "f2b", "f1c", "f0b"], reveal: "all", hud: [{ label: "Total Calls", val: "9 (O(2ⁿ))", role: "k" }, { label: "Fix", val: "Switch to DAG tab", role: "r" }], overview: true }
   ],
   memo: {
-    treeLabel: "Recursion Tree O(2ⁿ)",
-    dagLabel: "Memoization DAG O(n)",
+    treeLabel: "Call Tree O(2ⁿ)",
+    dagLabel: "Saved-Answer Chart (DAG) O(n)",
     alt: "Collapsed Memoization DAG for fib(4) with shared cached nodes.",
     nodes: [
       { id: "f4", t: "fib(4) = 3", sub: "2 + 1", role: "r", use: "Reads cached fib(3)=2 and cached fib(2)=1 in O(1)." },
@@ -64,9 +71,12 @@ Kit.tree("tr-memo", {
       { id: "e6", from: "f2", to: "f0" }
     ],
     steps: [
-      { t: "1. Only 5 unique boxes exist for n = 4", d: "Memoization shrinks 9 tree calls down to just n+1 = 5 states: fib(0)..fib(4).", on: ["f0", "f1"], reveal: ["f0", "f1", "f2", "f3", "f4"], hud: [{ label: "Unique States", val: "5 (n+1)", role: "v" }, { label: "Cache Hits", val: "0 yet", role: "c" }] },
-      { t: "2. Solve & save fib(2) = 1 on a sticky note", d: "The glowing double-outlined box computes fib(2) = 1 + 0 = 1 once for everyone.", on: ["f2"], visit: ["f0", "f1"], edges: ["e5", "e6"], reveal: "all", hud: [{ label: "Unique States", val: "5 (n+1)", role: "v" }, { label: "Saved", val: "fib(2) = 1", role: "f" }] },
-      { t: "3. fib(3) and fib(4) look up cached answers!", d: "Every duplicate branch turns into an instant O(1) cache-hit pointer—cutting O(2ⁿ) down to O(n)!", on: ["f3", "f4"], visit: ["f0", "f1", "f2"], edges: ["e1", "e2", "e3", "e4"], reveal: "all", hud: [{ label: "Total Work", val: "O(n) linear!", role: "r" }, { label: "Cache Hits", val: "2 instant lookups", role: "f" }], overview: true }
+      { t: "1. Base box fib(0) = 0", d: "A one-way chart (DAG) keeps one unique box per input. We start with the smallest known base value: fib(0) = 0.", on: ["f0"], reveal: ["f0", "f1", "f2", "f3", "f4"], hud: [{ label: "Unique Boxes", val: "5 (n+1)", role: "v" }, { label: "Cache Hits", val: "0 yet", role: "c" }] },
+      { t: "2. Base box fib(1) = 1 (reused twice)", d: "fib(1) = 1 is also a starting value. Both fib(2) and fib(3) will read this single box instead of recomputing it.", on: ["f1"], visit: ["f0"], reveal: "all", hud: [{ label: "Unique Boxes", val: "5 (n+1)", role: "v" }, { label: "Shared", val: "fib(1) = 1", role: "v" }] },
+      { t: "3. Solve & save fib(2) = 1 once", d: "fib(2) adds fib(1) + fib(0) = 1 and saves that result inside this glowing shared box so no branch ever rebuilds it.", on: ["f2"], visit: ["f0", "f1"], edges: ["e5", "e6"], reveal: "all", hud: [{ label: "Saved", val: "fib(2) = 1", role: "f" }, { label: "Reused by", val: "fib(3) & fib(4)", role: "f" }] },
+      { t: "4. fib(3) reads saved fib(2) and fib(1)", d: "Instead of splitting down again, fib(3) follows two instant lookup arrows to saved fib(2)=1 and fib(1)=1 to get 2.", on: ["f3"], visit: ["f0", "f1", "f2"], edges: ["e3", "e4"], reveal: "all", hud: [{ label: "fib(3)", val: "1 + 1 = 2", role: "c" }, { label: "Cache Hits", val: "1st reuse", role: "f" }] },
+      { t: "5. fib(4) reads saved fib(3) and fib(2)!", d: "fib(4) adds saved fib(3)=2 and saved fib(2)=1 in one instant step—cutting 9 tree calls down to 5 linear boxes!", on: ["f4"], visit: ["f0", "f1", "f2", "f3"], edges: ["e1", "e2"], reveal: "all", hud: [{ label: "Total Work", val: "O(n) linear!", role: "r" }, { label: "Cache Hits", val: "2 instant lookups", role: "f" }] },
+      { t: "6. Complete saved-answer chart overview", d: "Every duplicate branch from the tree merged into shared arrows pointing to the 5 saved boxes fib(0) through fib(4).", on: ["f4", "f2"], visit: ["f0", "f1", "f3"], edges: ["e1", "e2", "e3", "e4", "e5", "e6"], reveal: "all", hud: [{ label: "Unique Boxes", val: "5 (n+1)", role: "r" }, { label: "Speedup", val: "O(2ⁿ) → O(n)", role: "r" }], overview: true }
     ]
   }
 });
@@ -406,8 +416,7 @@ Kit.network("net-trav", {
         { id: "u", t: "u", x: 20, y: 24, use: "Start vertex u." },
         { id: "v", t: "v", x: 52, y: 24, use: "Child of u; points back to u via Back edge." },
         { id: "w", t: "w", x: 84, y: 24, use: "Second child discovered from u." },
-        { id: "x", t: "x", x: 36, y: 74, use: "Grandchild via v; target of Forward edge u → x." },
-        { id: "y", t: "y", x: 72, y: 74, use: "Discovered from w; target of Cross edge w → y?" }
+        { id: "x", t: "x", x: 36, y: 74, use: "Grandchild via v; target of Forward edge u → x." }
       ],
       edges: [
         { id: "uv", from: "u", to: "v" },
@@ -557,15 +566,20 @@ Kit.tree("tr-queens", {
     ]
   },
   steps: [
-    { t: "1. Start empty, then try Q(0,0) on Row 0", d: "Putting a queen in top-left (0,0) immediately crosses out squares along its column, row, and diagonal.", on: ["q00"], reveal: ["r", "q00"], board: { title: "1 · Try Q(0,0)", queens: [[0, 0]] }, hud: [{ label: "Queens", val: "1 / 4", role: "c" }, { label: "Pruned", val: "0 subtrees", role: "v" }] },
-    { t: "2. Skip attacked cols 0–1 → place Q(1,2)", d: "On Row 1, cols 0 and 1 are pruned without descending. Only col 2 (PROMISING) opens a deeper branch.", on: ["q12"], visit: ["r", "q00"], prune: ["q10"], reveal: ["r", "q00", "q10", "q12"], board: { title: "2 · Safe Q(1,2)", queens: [[0, 0], [1, 2]] }, hud: [{ label: "Queens", val: "2 / 4", role: "c" }, { label: "Pruned", val: "col 0, col 1", role: "k" }],
+    { t: "1. Start with an empty 4×4 board", d: "Our goal is to place 4 queens—one per row—so none share a row, column, or diagonal. We begin at the root before any queen is placed.", on: ["r"], reveal: ["r"], board: { title: "0 · Empty Board", queens: [] }, hud: [{ label: "Queens", val: "0 / 4", role: "c" }, { label: "Pruned", val: "0 subtrees", role: "v" }] },
+    { t: "2. Try placing Queen #1 at (0,0)", d: "Putting a queen in top-left (0,0) immediately marks every square in column 0, row 0, and its diagonal with × as attacked.", on: ["q00"], visit: ["r"], reveal: ["r", "q00"], board: { title: "1 · Try Q(0,0)", queens: [[0, 0]] }, hud: [{ label: "Queens", val: "1 / 4", role: "c" }, { label: "Pruned", val: "0 subtrees", role: "v" }] },
+    { t: "3. Cut attacked cols 0 & 1 on Row 1", d: "Before going deeper, we check Row 1: col 0 is in the same column and col 1 is on the diagonal of (0,0), so both branches are cut immediately.", on: ["q10"], visit: ["r", "q00"], prune: ["q10"], reveal: ["r", "q00", "q10"], board: { title: "2 · Row 1 Cols 0–1 Blocked", queens: [[0, 0]], bad: [1, 0] }, hud: [{ label: "Queens", val: "1 / 4", role: "c" }, { label: "Cut", val: "col 0, col 1", role: "k" }] },
+    { t: "4. Safe square! Place Queen #2 at (1,2)", d: "Column 2 on Row 1 has no ×, so it is safe. We place Queen #2 at (1,2) and prepare to check Row 2 next.", on: ["q12"], visit: ["r", "q00"], prune: ["q10"], reveal: ["r", "q00", "q10", "q12"], board: { title: "3 · Safe Q(1,2)", queens: [[0, 0], [1, 2]] }, hud: [{ label: "Queens", val: "2 / 4", role: "c" }, { label: "Pruned", val: "col 0, col 1", role: "k" }],
       predict: {
-        q: "Look at Row 2 on the board: every square is attacked by Q(0,0) or Q(1,2). What does backtracking do next?",
-        o: [["Stop right here and back up to try a different column on Row 0", true, "Yes! Pruning skips Row 3 completely and moves Row 0's queen to col 1."],
-            ["Place a queen in Row 3 anyway to see the whole board", false, "Why build Row 3 on top of an already-broken Row 2? Backtracking cuts it immediately."]]
+        q: "Look at Row 2 on the board: every square is attacked by Q(0,0) or Q(1,2). What does the solver do next?",
+        o: [["Stop right here and back up to try a different column on Row 0", true, "Yes! Cutting early skips Row 3 completely and moves Row 0's queen to col 1."],
+            ["Place a queen in Row 3 anyway to see the whole board", false, "Why build Row 3 on top of an already-broken Row 2? We stop immediately."]]
       } },
-    { t: "3. Dead end on Row 2 → PRUNE & Backtrack!", d: "Look at Row 2 on the board: every square has an ×! Backtracking quits Q(0,0) right now without trying Row 3.", on: ["dead"], prune: ["q10", "dead"], reveal: ["r", "q00", "q10", "q12", "dead"], board: { title: "3 · Row 2 Blocked!", queens: [[0, 0], [1, 2]], bad: [2, 1] }, hud: [{ label: "Action", val: "Backtrack to Row 0", role: "k" }, { label: "Saved", val: "skipped Row 3!", role: "r" }] },
-    { t: "4. Backtrack to Q(0,1) → Solved [1, 3, 0, 2]!", d: "Shifting Row 0 to col 1 opens safe spots (1,3) → (2,0) → (3,2) — all 4 queens stand peacefully!", on: ["sol"], prune: ["q10", "dead"], path: ["r", "q01", "q13", "sol"], reveal: "all", board: { title: "4 · Solved [1, 3, 0, 2]!", queens: [[0, 1], [1, 3], [2, 0], [3, 2]] }, hud: [{ label: "Queens", val: "4 / 4 ✓", role: "r" }, { label: "Cols", val: "[1, 3, 0, 2]", role: "r" }], overview: true }
+    { t: "5. Dead end on Row 2 → cut & step back!", d: "Look at Row 2 on the board: all 4 squares have ×! We chop this dead end without touching Row 3 and step back up to Row 0.", on: ["dead"], visit: ["r", "q00", "q12"], prune: ["q10", "dead"], reveal: ["r", "q00", "q10", "q12", "dead"], board: { title: "4 · Row 2 Blocked!", queens: [[0, 0], [1, 2]], bad: [2, 1] }, hud: [{ label: "Action", val: "Step back to Row 0", role: "k" }, { label: "Saved", val: "skipped Row 3!", role: "r" }] },
+    { t: "6. Backtrack to Row 0 → try Q(0,1)", d: "Back at Row 0, we shift Queen #1 right to column 1. Look at the board: Rows 1, 2, and 3 still have open safe squares.", on: ["q01"], visit: ["r"], prune: ["q10", "dead"], path: ["r", "q01"], reveal: ["r", "q00", "q10", "q12", "dead", "q01"], board: { title: "5 · Try Q(0,1)", queens: [[0, 1]] }, hud: [{ label: "Queens", val: "1 / 4", role: "r" }, { label: "Row 0", val: "col 1", role: "r" }] },
+    { t: "7. Safe square! Place Queen #2 at (1,3)", d: "On Row 1, columns 0, 1, and 2 are attacked by (0,1), leaving column 3 completely safe. We place Queen #2 at (1,3).", on: ["q13"], visit: ["r", "q01"], prune: ["q10", "dead"], path: ["r", "q01", "q13"], reveal: ["r", "q00", "q10", "q12", "dead", "q01", "q13"], board: { title: "6 · Safe Q(1,3)", queens: [[0, 1], [1, 3]] }, hud: [{ label: "Queens", val: "2 / 4", role: "r" }, { label: "Next", val: "Row 2 col 0", role: "r" }] },
+    { t: "8. Place (2,0) & (3,2) → Solved [1, 3, 0, 2]!", d: "Row 2's only safe square is col 0, which leaves col 2 open on Row 3! All 4 queens stand peacefully with zero shared lines.", on: ["sol"], visit: ["r", "q01", "q13"], prune: ["q10", "dead"], path: ["r", "q01", "q13", "sol"], reveal: "all", board: { title: "7 · Solved [1, 3, 0, 2]!", queens: [[0, 1], [1, 3], [2, 0], [3, 2]] }, hud: [{ label: "Queens", val: "4 / 4 ✓", role: "r" }, { label: "Cols", val: "[1, 3, 0, 2]", role: "r" }] },
+    { t: "9. Full search tree overview", d: "Zoomed out to show the whole tree: red branches died early without checking Row 3, while the green path found a valid 4-Queen layout.", on: ["sol"], visit: ["r", "q01", "q13"], prune: ["q10", "dead"], path: ["r", "q01", "q13", "sol"], reveal: "all", board: { title: "Solved [1, 3, 0, 2]", queens: [[0, 1], [1, 3], [2, 0], [3, 2]] }, hud: [{ label: "Queens", val: "4 / 4 ✓", role: "r" }, { label: "Cols", val: "[1, 3, 0, 2]", role: "r" }], overview: true }
   ]
 });
 
@@ -584,20 +598,20 @@ Kit.tree("tr-sudoku", {
   },
   steps: [
     {
-      t: "1. Look at empty cell (0,1) in row 0, col 1", d: "Every blank cell starts with {1, 2, 3, 4}. Notice 1 is in Row 0, 3 is in its 2×2 box, and 4 is in Column 1.",
+      t: "1. Look at empty cell (0,1) in row 0, col 1", d: "Every blank cell starts with allowed candidates {1, 2, 3, 4}. Notice 1 is already in Row 0, 3 is in its 2×2 box, and 4 is in Column 1.",
       on: ["s0"], reveal: ["s0"],
       hud: [{ label: "Candidates", val: "{1, 2, 3, 4}", role: "v" }, { label: "Guesses", val: "0", role: "r" }],
       board: { title: "1 · Clues + Full {1..4}", cells: [{ v: 1, fixed: true }, [1, 2, 3, 4], [1, 2, 3, 4], 4, [1, 2, 3, 4], { v: 3, fixed: true }, [1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3, 4], { v: 4, fixed: true }, [1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3, 4], { v: 2, fixed: true }, [1, 2, 3, 4]] }
     },
     {
-      t: "2. AC-3 crosses out 1, 3, and 4 in red!", d: "Arc consistency deletes digits already taken by neighbors. Only {2} survives inside cell (0,1)!",
+      t: "2. Cross out 1, 3, and 4 in red!", d: "Checking neighbors removes digits already taken in the same row, column, or 2×2 box. Only {2} survives inside cell (0,1)!",
       on: ["s1"], visit: ["s0"], reveal: ["s0", "s1"],
       hud: [{ label: "Eliminated", val: "1, 3, 4 crossed out", role: "k" }, { label: "Survives", val: "{2} singleton", role: "r" }],
-      board: { title: "2 · AC-3 Strikes 1, 3, 4", cells: [{ v: 1, fixed: true }, { d: [1, 2, 3, 4], elim: [1, 3, 4], role: "c" }, { d: [2, 3], role: "v" }, 4, [2, 4], { v: 3, fixed: true }, [1, 2, 4], [1, 2], [1, 2, 3], { v: 4, fixed: true }, [1, 3], [1, 2, 3], [2, 3], [1, 2], { v: 2, fixed: true }, [1, 3]] }
+      board: { title: "2 · Strike 1, 3, 4", cells: [{ v: 1, fixed: true }, { d: [1, 2, 3, 4], elim: [1, 3, 4], role: "c" }, { d: [2, 3], role: "v" }, 4, [2, 4], { v: 3, fixed: true }, [1, 2, 4], [1, 2], [1, 2, 3], { v: 4, fixed: true }, [1, 3], [1, 2, 3], [2, 3], [1, 2], { v: 2, fixed: true }, [1, 3]] }
     },
     {
-      t: "3. Cascade: (0,1) = 2 automatically forces (0,2) = 3!", d: "Plugging 2 into (0,1) crosses 2 off neighbor (0,2), leaving {3}. Two cells solved with ZERO guessing!",
-      on: ["s2"], path: ["s0", "s2"], reveal: "all",
+      t: "3. Chain reaction: (0,1) = 2 forces (0,2) = 3!", d: "Plugging 2 into (0,1) crosses 2 off neighbor (0,2), leaving only {3}. Two cells solved with zero guessing!",
+      on: ["s2"], visit: ["s0", "s1"], path: ["s0", "s2"], reveal: "all",
       hud: [{ label: "Solved", val: "(0,1)=2 & (0,2)=3", role: "r" }, { label: "Guesses", val: "0 needed!", role: "r" }],
       board: { title: "3 · Cascade Solves Two Cells!", cells: [{ v: 1, fixed: true }, { v: 2, role: "r" }, { v: 3, role: "r" }, 4, [2, 4], { v: 3, fixed: true }, [1, 4], [1, 2], [1, 2, 3], { v: 4, fixed: true }, [1], [1, 2, 3], [2, 3], [1], { v: 2, fixed: true }, [1, 3]] },
       overview: true
@@ -631,14 +645,18 @@ Kit.tree("tr-bnb", {
     ]
   },
   steps: [
-    { t: "1. Root bound: best possible is $110", d: "Sort items richest-per-kg first (#1: $30/kg, #2: $25/kg, #3: $20/kg). At most 4 kg fits #1+#2 → ub = $110.", on: ["n0"], reveal: ["n0"], hud: [{ label: "best_so_far", val: "$0", role: "v" }, { label: "root ub", val: "$110", role: "c" }] },
-    { t: "2. Take Item 1 & Item 2 → sets best_so_far = $110", d: "Packing #1 ($60) + #2 ($50) uses all 4 kg legally, raising our real integer record best_so_far to $110!", on: ["n1", "n11"], visit: ["n0"], reveal: ["n0", "n1", "n11", "n10"], hud: [{ label: "best_so_far", val: "$110 ✓", role: "r" }, { label: "W_left", val: "0 kg", role: "v" }],
+    { t: "1. Root bound: best dream score is $110", d: "We sort items by value per kg (#1: $30/kg, #2: $25/kg, #3: $20/kg). With a 4 kg bag, even a dream ceiling (upper bound ub) caps at #1 + #2 = $110.", on: ["n0"], reveal: ["n0"], hud: [{ label: "best_so_far", val: "$0", role: "v" }, { label: "root ub", val: "$110", role: "c" }] },
+    { t: "2. Take Item 1 (+$60, 2 kg left)", d: "Packing Item 1 puts $60 in our bag and leaves 2 kg of space. Adding Item 2 ($50) keeps our optimistic ceiling at $110.", on: ["n1"], visit: ["n0"], reveal: ["n0", "n1"], hud: [{ label: "best_so_far", val: "$0", role: "v" }, { label: "W_left", val: "2 kg", role: "v" }] },
+    { t: "3. Take Item 2 → real record = $110!", d: "Packing Item 2 (+$50) fills all 4 kg legally with whole items! That raises our real integer record (best_so_far) from $0 to $110.", on: ["n11"], visit: ["n0", "n1"], reveal: ["n0", "n1", "n11", "n10"], hud: [{ label: "best_so_far", val: "$110 ✓", role: "r" }, { label: "W_left", val: "0 kg", role: "v" }] },
+    { t: "4. Check 'Skip Item 2' → ceiling $100 ≤ $110!", d: "If we skip Item 2, we have $60 and 2 kg left. Even taking Item 3 ($40) only reaches $100, which cannot beat $110—so cut this branch!", on: ["n10"], visit: ["n0", "n1", "n11"], prune: ["n10"], reveal: ["n0", "n1", "n11", "n10", "n2"], hud: [{ label: "best_so_far", val: "$110 ✓", role: "r" }, { label: "Pruned ub", val: "$100 ≤ $110", role: "k" }],
       predict: {
         q: "Now that our real best score is $110, we check 'Skip Item 1' whose best dream ceiling is $90. What should we do?",
-        o: [["Prune the entire 'Skip Item 1' branch", true, "Spot on! Since $90 ≤ $110, nothing inside that branch can ever beat $110."],
+        o: [["Cut off the entire 'Skip Item 1' branch", true, "Spot on! Since $90 ≤ $110, nothing inside that branch can ever beat $110."],
             ["Explore all items inside it anyway", false, "Its optimistic ceiling is $90, so it is guaranteed never to beat $110."]]
       } },
-    { t: "3. Prune both weaker branches (ub 100 and 90 ≤ 110)!", d: "Skipping #2 caps out at 60+40 = $100; skipping #1 caps out at 50+40 = $90. Both ≤ $110, so gray them out and finish!", on: ["n10", "n2"], prune: ["n10", "n2"], path: ["n0", "n1", "n11"], reveal: "all", hud: [{ label: "Optimal", val: "$110", role: "r" }, { label: "Cut Branches", val: "ub 100 & 90 ≤ 110", role: "k" }], overview: true }
+    { t: "5. Cut 'Skip Item 1' (ceiling $90 ≤ $110)", d: "Without Item 1, the richest items left are #2 ($50) + #3 ($40) = $90. Since $90 ≤ $110, we chop this entire subtree immediately.", on: ["n2"], visit: ["n0", "n1", "n11"], prune: ["n10", "n2"], reveal: "all", hud: [{ label: "Cut ub", val: "$90 ≤ $110", role: "k" }, { label: "best_so_far", val: "$110 ✓", role: "r" }] },
+    { t: "6. Saved branch never even explored!", d: "Because its parent 'Skip Item 1' was cut off, every deeper choice under it is skipped completely—saving time without losing the best answer.", on: ["n21"], visit: ["n0", "n1", "n11"], prune: ["n10", "n2", "n21"], path: ["n0", "n1", "n11"], reveal: "all", hud: [{ label: "Optimal", val: "$110", role: "r" }, { label: "Saved", val: "Skipped subtree!", role: "r" }] },
+    { t: "7. Full search tree overview", d: "Zoomed out across all 6 nodes: the green path packed Items 1 & 2 for $110, while both weaker branches were cut by their ceilings.", on: ["n0", "n11"], prune: ["n10", "n2", "n21"], path: ["n0", "n1", "n11"], reveal: "all", hud: [{ label: "Optimal", val: "$110", role: "r" }, { label: "Cut Branches", val: "ub 100 & 90 ≤ 110", role: "k" }], overview: true }
   ]
 });
 
@@ -705,10 +723,18 @@ Kit.dag("dag-clrs", {
     { id: "e10", from: "ham", to: "tsp" }
   ],
   steps: [
-    { t: "1. Spine: CIRCUIT-SAT → SAT → 3-SAT", d: "Cook-Levin roots the entire hierarchy at CIRCUIT-SAT and channels into 3-SAT.", on: ["csat", "sat", "3sat"], reveal: ["csat", "sat", "3sat"], edges: ["e1", "e2"] },
-    { t: "2. Three main branches out of 3-SAT", d: "3-SAT branches into CLIQUE, HAM-CYCLE, and 3-COLOUR.", on: ["clique", "ham", "col3"], visit: ["csat", "sat", "3sat"], reveal: ["csat", "sat", "3sat", "clique", "ham", "col3"], edges: ["e3", "e4", "e5"] },
-    { t: "3. Packing & Graph Chain: CLIQUE → IS → VC → SUBSET-SUM → PARTITION", d: "Complement graph, V\\S duality, and base-10 digit encoding carry hardness to numbers.", on: ["is", "vc", "ss", "part"], visit: ["csat", "sat", "3sat", "clique", "ham", "col3"], reveal: ["csat", "sat", "3sat", "clique", "ham", "col3", "is", "vc", "ss", "part"], edges: ["e6", "e7", "e8", "e9"] },
-    { t: "4. Complete CLRS Fig. 34.13 Reduction DAG", d: "HAM-CYCLE → TSP completes the classic reduction tree.", on: ["tsp"], visit: ["csat", "sat", "3sat", "clique", "ham", "col3", "is", "vc", "ss", "part"], reveal: "all", edges: ["e10"], overview: true }
+    { t: "1. Root: CIRCUIT-SAT (the Cook-Levin origin)", d: "Every fast answer-checker in NP can be compiled into a Boolean logic circuit. Asking if any input lights up the circuit's output is CIRCUIT-SAT.", on: ["csat"], reveal: ["csat"] },
+    { t: "2. CIRCUIT-SAT → SAT (logic formulas)", d: "Each circuit gate turns into a small AND/OR rule (Tseitin encoding), translating any circuit into a general Boolean formula problem (SAT).", on: ["sat"], visit: ["csat"], reveal: ["csat", "sat"], edges: ["e1"] },
+    { t: "3. SAT → 3-SAT (3 literals per clause)", d: "Long OR-clauses are split into 3-item groups using helper variables. 3-SAT sits at the center of the map because its tidy 3-part clauses are easy to wire.", on: ["3sat"], visit: ["csat", "sat"], reveal: ["csat", "sat", "3sat"], edges: ["e1", "e2"] },
+    { t: "4. 3-SAT → CLIQUE (all-connected groups)", d: "Each 3-part clause becomes 3 vertices, connected whenever they do not contradict each other—so a satisfying assignment makes a fully connected group (CLIQUE).", on: ["clique"], visit: ["csat", "sat", "3sat"], reveal: ["csat", "sat", "3sat", "clique"], edges: ["e3"] },
+    { t: "5. CLIQUE → INDEPENDENT SET (no edges)", d: "Flipping every edge into a non-edge (complement graph) turns a fully connected CLIQUE into a set of vertices with zero edges between them (INDEPENDENT SET).", on: ["is"], visit: ["csat", "sat", "3sat", "clique"], reveal: ["csat", "sat", "3sat", "clique", "is"], edges: ["e6"] },
+    { t: "6. INDEPENDENT SET → VERTEX-COVER", d: "If S has zero internal edges, then every edge in the graph must touch at least one vertex outside S (V \\ S), forming a VERTEX-COVER.", on: ["vc"], visit: ["csat", "sat", "3sat", "clique", "is"], reveal: ["csat", "sat", "3sat", "clique", "is", "vc"], edges: ["e7"] },
+    { t: "7. VERTEX-COVER → SUBSET-SUM (numbers)", d: "Writing graph edges and vertices as base-10 digit columns turns the graph cover question into picking numbers that add to a target (SUBSET-SUM).", on: ["ss"], visit: ["csat", "sat", "3sat", "clique", "is", "vc"], reveal: ["csat", "sat", "3sat", "clique", "is", "vc", "ss"], edges: ["e8"] },
+    { t: "8. SUBSET-SUM → PARTITION (equal halves)", d: "Adding one padding number forces a Subset-Sum target equal to half the total sum—splitting numbers into two equal piles (PARTITION).", on: ["part"], visit: ["csat", "sat", "3sat", "clique", "is", "vc", "ss"], reveal: ["csat", "sat", "3sat", "clique", "is", "vc", "ss", "part"], edges: ["e9"] },
+    { t: "9. 3-SAT → HAM-CYCLE (visit every city once)", d: "3-SAT can also build one-way corridor gadgets that force a single closed loop visiting every vertex exactly once (Hamiltonian Cycle).", on: ["ham"], visit: ["csat", "sat", "3sat", "clique", "is", "vc", "ss", "part"], reveal: ["csat", "sat", "3sat", "clique", "ham", "is", "vc", "ss", "part"], edges: ["e4"] },
+    { t: "10. HAM-CYCLE → TSP (cheapest tour)", d: "Give real road edges cost 0 and missing edges cost 1: a tour of total cost 0 exists if and only if the graph has a Hamiltonian Cycle.", on: ["tsp"], visit: ["csat", "sat", "3sat", "clique", "ham", "is", "vc", "ss", "part"], reveal: ["csat", "sat", "3sat", "clique", "ham", "is", "vc", "ss", "part", "tsp"], edges: ["e10"] },
+    { t: "11. 3-SAT → 3-COLOUR (3-color map)", d: "3-SAT wires variables to a 3-color palette {True, False, Base} with OR-gadgets so the graph is 3-colorable only when the formula is true.", on: ["col3"], visit: ["csat", "sat", "3sat", "clique", "ham", "is", "vc", "ss", "part", "tsp"], reveal: "all", edges: ["e5"] },
+    { t: "12. Complete CLRS Fig. 34.13 Reduction DAG", d: "Zoomed out across all 11 problems: every arrow translates a known hard puzzle forward, proving all 11 share the same NP-complete hardness.", on: ["3sat", "tsp"], visit: ["csat", "sat", "clique", "ham", "col3", "is", "vc", "ss", "part"], reveal: "all", edges: ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9", "e10"], overview: true }
   ]
 });
 

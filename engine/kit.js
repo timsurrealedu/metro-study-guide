@@ -1288,8 +1288,17 @@ Kit.tree=(id,o)=>{
     } else {
       const seenR=new Set();
       const roleMapLabel={c:"Split / Decision",r:"Leaf / Target",k:"Pruned / Cut",v:"Input / Variable",f:"Rule / Process",g:"Subtree / Group",a:"Highlight"};
+      const roleUse={
+        c:"A choice point where the algorithm tests an option or splits a problem into smaller pieces.",
+        r:"A finished answer, known starting value (base case), or winning path that meets every rule.",
+        k:"A dead end, rule violation, or duplicate branch cut off early so we do not waste time below it.",
+        v:"A starting input, base piece, or first-time calculation the algorithm reads from.",
+        f:"A shared step, saved-answer box, or rule that combines smaller answers into a bigger one.",
+        g:"A grouped section of the diagram that works together as one unit.",
+        a:"A helper value or extra checkpoint highlighted during this step."
+      };
       const roleSwatch={c:"dia",r:"dot",k:"cut",v:"box",f:"box",g:"area",a:"dot"};
-      nodes.forEach(nd=>{const rk=nd.role;if(rk&&!seenR.has(rk)){seenR.add(rk);defLeg.push({role:rk,label:roleMapLabel[rk]||rk,swatch:roleSwatch[rk]||"box",use:`Nodes highlighted with the ${roleMapLabel[rk]||rk} role.`})}});
+      nodes.forEach(nd=>{const rk=nd.role;if(rk&&!seenR.has(rk)){seenR.add(rk);defLeg.push({role:rk,label:roleMapLabel[rk]||rk,swatch:roleSwatch[rk]||"box",use:roleUse[rk]||`Nodes highlighted as ${roleMapLabel[rk]||rk}.`})}});
     }
     an.setItems(Array.isArray(o.legend)?o.legend:defLeg);an.wire(svg);
   }
@@ -1741,8 +1750,17 @@ function mountDagCore(S,svg,o,opts={}){
   if(an){
     const defLeg=[];const seen=new Set();
     const lbl={v:"Source / Input",f:"Shared / Merge (×2+)",c:"Intermediate Op",r:"Output / Sink",g:"Group",k:"Cut",a:"Highlight"};
+    const dagUse={
+      v:"A starting input or base value that feeds into later steps.",
+      f:"A shared box computed once and reused by two or more later steps.",
+      c:"An intermediate step that combines earlier inputs into a new value.",
+      r:"The final result or sink at the end of the one-way dependency chain.",
+      g:"A grouped set of steps that belong together.",
+      k:"A cut or blocked branch.",
+      a:"An extra helper value highlighted in this step."
+    };
     const sw={v:"box",f:"box",c:"box",r:"dot",g:"area",k:"cut",a:"dot"};
-    nodes.forEach(nd=>{if(nd.role&&!seen.has(nd.role)){seen.add(nd.role);defLeg.push({role:nd.role,label:lbl[nd.role]||nd.role,swatch:sw[nd.role]||"box",use:`Nodes in the ${lbl[nd.role]||nd.role} role.`})}});
+    nodes.forEach(nd=>{if(nd.role&&!seen.has(nd.role)){seen.add(nd.role);defLeg.push({role:nd.role,label:lbl[nd.role]||nd.role,swatch:sw[nd.role]||"box",use:dagUse[nd.role]||`Nodes highlighted as ${lbl[nd.role]||nd.role}.`})}});
     an.setItems(Array.isArray(o.legend)?o.legend:defLeg);an.wire(svg);
   }
   function layout(W){

@@ -38,9 +38,11 @@ Always use the canonical Metro terms in user-facing UI and prose (never "Part", 
 Every **Station** is authored as explicit `<div class="beat">` blocks following **Hook → Play/See First → Name It → Micro-Check → Exam Depth**:
 
 1. **Station Header**: `<p class="bigidea">` in pure **Plain Intuition** (1–2 everyday sentences, zero unexplained jargon). `build.py` auto-computes the **Effort Cue** (`~2 min · N beats`) on the header.
-2. **Beat 1 — Play / See First (Visual-First)**:
+2. **Beat 1 — Play / See First (Visual-First, Define-Before-Use)**:
    - Open with at most 1–2 short `<p>` sentences (≤ 35 words each, max 2 paragraphs before the first `.viz`) + `<p class="lead">`.
+   - **Define-Before-Use (Never Backward)**: Never assume the learner knows a technical term, acronym, or math symbol before using it to explain an idea or visual step. Either use purely everyday words before `Name It`, or define the term in plain English *prior* to first use.
    - Put the lead interactive `.viz` immediately up front. Every Station's lead visual MUST invite direct interaction: either hands-on manipulation (`sliders`, `tabs`, clickable toggles/nodes) OR stepped animation with universal `predict` (**Tap-to-Predict**) steps in `E.stepper` / `Kit.*`.
+   - **Exhaustive Node-by-Node Visualizer Walkthroughs (Zero Skipped Nodes)**: Every node in `Kit.tree` (including `memo` DAGs), `Kit.dag`, and `Kit.flow` must get its own focused step (`on: [nodeId]`, `<= 2` nodes per non-overview step) with a clear, concrete `≥ 12`-word explanation covering *where we are*, *exact numbers/rule checked*, *why it continues or gets cut*, and *what happens next*, plus a `use:` tooltip on every node and a final `overview: true` summary step.
 3. **Beat 2 — Name It & Real-Life Bridge**:
    - Attach the official academic term to what the learner just saw using `<div class="nameit"><span class="nameit-badge">Name it</span><b>Exact Term</b><span class="id">istilah</span><span class="nameit-d">Plain-English bridge...</span></div>`.
    - Add `<div class="callout eg"><b>Example</b><div>...</div></div>` with everyday objects (never metro analogies).
@@ -82,7 +84,8 @@ Every **Station** is authored as explicit `<div class="beat">` blocks following 
 
 ## Gotchas
 
-- **Plain Intuition vs. Exam Depth**: Never leak dense formulas, Big-O proofs, or jargon into Beat 1 opening hooks. Move them into `Name It` + `details.depth` with zero omissions.
+- **Plain Intuition vs. Exam Depth & Define-Before-Use**: Never leak unexplained acronyms, formulas, or jargon into Beat 1 opening hooks or step captions. Define every technical term in plain English *before* using it to explain anything else (`check.py` flags backward jargon).
+- **Zero skipped nodes in trees/DAGs**: Never skip nodes or lump 3+ unrelated nodes into one step in `Kit.tree` / `Kit.dag`; give every node a `use:` tooltip and a dedicated `≥ 12`-word step (`check.py` enforces this).
 - **Fractions & subscripts**: Use stacked `<span class="fr"><span>num</span><span>den</span></span>` or `\\frac{num}{den}` (never horizontal `/`), and wrap full subscripts inside `<sub>...</sub>` or `_{...}`.
 - **Every non-depth visual/table/steps/drill needs `<p class="lead">`** immediately before it.
 - **No metro analogies in explanations or examples**: Metro theme is strictly navigation and layout.

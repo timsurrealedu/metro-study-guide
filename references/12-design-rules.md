@@ -38,6 +38,7 @@ are about how content is written. `check.py` enforces the ones it can.
 | **Strict SVG hygiene** | Keep all SVG text ≥ 3 px inside any enclosing pill/box and inside `viewBox` on all 4 sides; never let strokes/beams pierce labels (use opaque surfaces above connector stems or `placeClearPill` for edge badges) |
 | **Uniform markers & crisp motion** | Always set `markerUnits="userSpaceOnUse"` with flush endpoints on `<marker>` arrowheads; never pair `pathLength="1"` with `.flowline` or pixel `stroke-dasharray` (use real `--plen` lengths instead) |
 | **Focus camera on dense trees/DAGs** | Dense parse-dependency trees (`Kit.tree` with `deps`) and `Kit.dag` default `zoom: true` (`Auto` / `Zoomed` / `Overview`) and end with `overview: true` so details stay readable before zooming out |
+| **Zero-skipped-nodes tree/DAG walkthroughs** | Every node in `Kit.tree` / `Kit.dag` / `Kit.flow` gets a `use:` tooltip and its own focused step (`<= 2` nodes in `on`, `>= 12`-word plain-English `d`, updated `board` if present); `check.py` warns on skipped nodes or terse steps |
 | **Uncropped Explainer visuals** | Synced `.kd-viz-pane` visuals never scroll or fade-clip inside Explainer mode; only `.kd-steps-pane` scrolls when needed, and `.cmp-wide` stacks cleanly inside `.ex-media` without overflowing over `.ex-text` |
 | An Animations switch turns all motion off; reduced-motion devices start with it off | Built in |
 
@@ -47,6 +48,7 @@ are about how content is written. `check.py` enforces the ones it can.
 |---|---|
 | **Exhaustive source coverage** | Include every topic, sub-point, edge case, and detail from all NotebookLM / course sources—never skip "minor" parts |
 | **Kindergarten-teacher clarity** | Explain every idea in very basic, everyday words with short sentences; break detailed explanations into short paragraphs (`≤ ~60 words`), steps, and `<details class="more">` |
+| **Define-before-use: never assume prior jargon** | Never use a technical term, acronym, or symbol to explain an idea or visual step before defining it in plain English (`check.py` warns on backward jargon) |
 | **Define every complex term + context** | Plain-English idea first, then `<b>term</b>` + `<span class="id">istilah</span>`, inside `<dl class="terms"><div data-role="..."><b>term</b><span class="d">definition &amp; context</span></div></dl>` (never bare `<dt>`/`<dd>`) |
 | **Color-coded scannable prose** | Highlight key roles inline with `<b data-role="v|c|f|g|r|k|a">` and `<em>`; reserve `<span class="m">` strictly for math and use `<code>` for API/code identifiers |
 | **No text walls** (especially on phones) | Paragraphs ≤ ~60 words; terms/steps/cards fold on phones; `check.py` warns over 90 |

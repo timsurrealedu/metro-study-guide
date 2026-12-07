@@ -144,8 +144,8 @@
   <p class="bigidea">A decision tree splits messy data into clean groups, asking the most informative question at the root and ending at pure leaves.</p>
 
   <div class="sec"><h3 data-eb="Interactive Tree">Growing the Play Tennis ID3 tree</h3>
-    <p><b data-role="c">Decision splits</b> pick the sharpest question, branch pills carry conditions, and <b data-role="r">pure leaves</b> lock in the final prediction.</p>
-    <p class="lead">Step through how the tree expands—or hover any node to highlight its full root-to-node ancestry.</p>
+    <p><b data-role="c">Decision splits</b> pick the question that removes the most uncertainty (<b>Information Gain</b>), branch pills carry answers, and <b data-role="r">pure leaves</b> stop once uncertainty hits zero.</p>
+    <p class="lead">Step through every single node from top to bottom—or tap any node to trace its path from the root.</p>
     <div class="viz" id="tr-id3"></div>
   </div>
 
@@ -176,8 +176,8 @@
   <p class="bigidea">Alpha-Beta pruning skips branches that cannot beat a move already in hand, cutting search work without ever changing the optimal answer.</p>
 
   <div class="sec"><h3 data-eb="Pruned Tree">Animating Alpha-Beta cutoffs</h3>
-    <p><b data-role="r">MAX</b> maximizes score, while <b data-role="c">MIN</b> minimizes it. Once MIN proves <span class="m">\le \alpha</span>, weaker siblings are <b data-role="k">slashed immediately</b>.</p>
-    <p class="lead">Watch the left branch establish <b>α = 4</b>, pruning the doomed right branch on sight of <b>2 ≤ 4</b>.</p>
+    <p><b data-role="r">MAX</b> tries to get the highest score (tracking its best floor <span class="m">\alpha</span>), while opponent <b data-role="c">MIN</b> tries to hold the score lowest (tracking cap <span class="m">\beta</span>). Once <span class="m">\beta \le \alpha</span>, weaker leaves are <b data-role="k">slashed immediately</b>.</p>
+    <p class="lead">Watch the Left branch lock in MAX's floor <b>α = 4</b>, then see the Right branch get cut on sight of <b>2 ≤ 4</b>.</p>
     <div class="viz" id="tr-ab"></div>
   </div>
 
@@ -210,7 +210,7 @@
 </article>
 
 <article class="chapter" id="c3-3" data-n="3.3" data-short="DAGs &amp; SDD Trees" data-title="Dependency Trees &amp; Expression DAGs" data-tag="Trees as DAGs">
-  <p class="bigidea">A parse tree maps <em>grammar syntax</em>, while overlaid arrows turn it into a dependency DAG showing <em>the exact order values compute and flow</em>.</p>
+  <p class="bigidea">A parse tree maps <em>grammar syntax</em>, while overlaid arrows turn it into a one-way dependency chart (DAG) showing <em>the exact order values compute and flow</em>.</p>
 
   <dl class="terms">
     <div data-role="r"><b>Synthesized attribute</b> (<code>.s</code> / <code>.val</code>)<span class="d">Value pushed <em>bottom-up</em> from children or a token leaf to its parent along solid green arrows.</span></div>

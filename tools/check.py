@@ -64,6 +64,112 @@ class Tree(HTMLParser):
         self.cur = n.parent
     def handle_data(self, data): self.cur.text += data
 
+def _extract_balanced(src, start, open_ch="{", close_ch="}"):
+    if start < 0 or start >= len(src) or src[start] != open_ch:
+        return ""
+    depth, i, n = 0, start, len(src)
+    while i < n:
+        ch = src[i]
+        if ch in ("'", '"', "`"):
+            q = ch; i += 1
+            while i < n:
+                if src[i] == "\\": i += 2; continue
+                if src[i] == q: break
+                i += 1
+        elif ch == "/" and i + 1 < n and src[i + 1] == "/":
+            nl = src.find("\n", i)
+            i = n if nl < 0 else nl
+        elif ch == "/" and i + 1 < n and src[i + 1] == "*":
+            end = src.find("*/", i + 2)
+            i = n if end < 0 else end + 1
+        elif ch == open_ch:
+            depth += 1
+        elif ch == close_ch:
+            depth -= 1
+            if depth == 0:
+                return src[start:i + 1]
+        i += 1
+    return src[start:]
+
+def _find_prop_block(src, key, open_ch="{", close_ch="}"):
+    m = re.search(rf"\b{key}\s*:\s*\{open_ch}", src)
+    return _extract_balanced(src, m.end() - 1, open_ch, close_ch) if m else ""
+
+def _top_items(arr_src):
+    if not arr_src.startswith("["): return []
+    items, i, n = [], 1, len(arr_src)
+    while i < n - 1:
+        ch = arr_src[i]
+        if ch in " \t\r\n,": i += 1; continue
+        if ch == "{":
+            blk = _extract_balanced(arr_src, i, "{", "}")
+            items.append(blk); i += len(blk)
+        else:
+            i += 1
+    return items
+
+def _str_prop(obj, key):
+    m = re.search(rf'\b{key}\s*:\s*(?:"((?:\\.|[^"\\])*)"|\'((?:\\.|[^\'\\])*)\')', obj)
+    return (m.group(1) if m.group(1) is not None else m.group(2)) if m else ""
+
+def _check_viz_coverage(kind, vid, block, warn):
+    def check_steps_and_nodes(subkind, label, nodes_info, steps_blk, is_sdd=False):
+        if not steps_blk: return
+        step_objs = _top_items(steps_blk)
+        all_on = set()
+        for idx, st in enumerate(step_objs, 1):
+            is_ov = bool(re.search(r"\boverview\s*:\s*true\b", st))
+            on_blk = _find_prop_block(st, "on", "[", "]")
+            on_ids = re.findall(r'["\'`]([^"\'`]+)["\'`]', on_blk) if on_blk else []
+            if subkind == "flow" and not on_ids and on_blk:
+                on_ids = re.findall(r"\b(\d+)\b", on_blk)
+            all_on.update(on_ids)
+            if subkind in ("tree", "dag") and not is_sdd and not is_ov:
+                if len(on_ids) > 2:
+                    warn(f"visuals.js: {label} step {idx} focuses {len(on_ids)} nodes in `on` — explain <= 2 nodes per step so none are glossed over")
+                d_txt = _str_prop(st, "d")
+                if d_txt and len(d_txt.split()) < 12:
+                    warn(f"visuals.js: {label} step {idx} description `d` has only {len(d_txt.split())} words (target >= 12 for clear, thorough teaching)")
+        missing = [nid for nid, is_term, _ in nodes_info if not is_term and nid not in all_on]
+        if missing:
+            warn(f"visuals.js: {label} skips node(s) {missing} in `steps` — every node must be visited and explained in `on`")
+        no_use = [nid for nid, is_term, has_use in nodes_info if not is_term and not has_use]
+        if no_use and subkind in ("tree", "dag"):
+            warn(f"visuals.js: {label} node(s) {no_use} missing `use:` tooltip explanation")
+
+    if kind == "tree":
+        root_blk = _find_prop_block(block, "root", "{", "}")
+        steps_blk = _find_prop_block(block, "steps", "[", "]")
+        has_deps = bool(re.search(r"\bdeps\s*:", block))
+        nodes_info = []
+        for m in re.finditer(r"\{", root_blk):
+            obj = _extract_balanced(root_blk, m.start(), "{", "}")
+            nid = _str_prop(obj, "id")
+            if not nid: continue
+            # Inspect top-level properties of this node (strip children: [...] so parent doesn't inherit child's use:)
+            ch_blk = _find_prop_block(obj, "children", "[", "]")
+            head = obj.replace(ch_blk, "") if ch_blk else obj
+            is_term = bool(re.search(r'\bkind\s*:\s*["\']term["\']', head))
+            has_use = bool(re.search(r"\buse\s*:", head))
+            nodes_info.append((nid, is_term, has_use))
+        check_steps_and_nodes("tree", f'Kit.tree("{vid}")', nodes_info, steps_blk, is_sdd=has_deps)
+        memo_blk = _find_prop_block(block, "memo", "{", "}")
+        if memo_blk:
+            m_nodes = _top_items(_find_prop_block(memo_blk, "nodes", "[", "]"))
+            m_info = [(_str_prop(o, "id"), False, bool(re.search(r"\buse\s*:", o))) for o in m_nodes if _str_prop(o, "id")]
+            check_steps_and_nodes("dag", f'Kit.tree("{vid}").memo', m_info, _find_prop_block(memo_blk, "steps", "[", "]"))
+    elif kind == "dag":
+        n_objs = _top_items(_find_prop_block(block, "nodes", "[", "]"))
+        n_info = [(_str_prop(o, "id"), False, bool(re.search(r"\buse\s*:", o))) for o in n_objs if _str_prop(o, "id")]
+        check_steps_and_nodes("dag", f'Kit.dag("{vid}")', n_info, _find_prop_block(block, "steps", "[", "]"))
+    elif kind == "flow":
+        n_objs = _top_items(_find_prop_block(block, "nodes", "[", "]"))
+        steps_blk = _find_prop_block(block, "steps", "[", "]")
+        if n_objs and steps_blk:
+            uses_str = bool(re.search(r'\bon\s*:\s*\[\s*["\']', steps_blk))
+            f_info = [(_str_prop(o, "id") if uses_str and _str_prop(o, "id") else str(i), False, True) for i, o in enumerate(n_objs)]
+            check_steps_and_nodes("flow", f'Kit.flow("{vid}")', f_info, steps_blk)
+
 def main(folder):
     folder = pathlib.Path(folder)
     E, W = [], []
@@ -183,6 +289,39 @@ def main(folder):
             has_mc = bool(c.find(lambda n: bool(n.cls & {"mcheck", "drill", "sorter"}))) or any(viz_has_predict(v.attrs.get("id", "")) for v in viz_nodes if v.attrs.get("id"))
             if not has_mc:
                 warn(f"station {cid}: no in-station Micro-Check (.mcheck, .drill, .sorter, or predict step)")
+    if is_v2:
+        defined_terms = set()
+        for c in chs:
+            if "checkpoint" in c.cls or c.attrs.get("data-count") == "no": continue
+            cid = c.attrs.get("id", "?")
+            nameits = c.find(lambda n: "nameit" in n.cls)
+            first_ni_line = nameits[0].line if nameits else 10**9
+            cand_terms = []
+            for ni in nameits:
+                for b in ni.find(lambda x: x.tag == "b"):
+                    raw_t = re.sub(r"\([^)]*\)", "", b.alltext()).strip()
+                    for part in re.split(r"\s*[&,+]\s*", raw_t):
+                        part = part.strip()
+                        if len(part) >= 2 and part.lower() not in defined_terms:
+                            cand_terms.append(part)
+                    for acr in re.findall(r"\b[A-Z][A-Z0-9-]{1,}\b", b.alltext()):
+                        if acr.lower() not in defined_terms and acr not in ("1D", "2D"):
+                            cand_terms.append(acr)
+            pre_ps = [p for p in c.find(lambda n: n.tag == "p")
+                      if p.line < first_ni_line and not p.up(lambda x: x.tag == "details" and "depth" in x.cls)]
+            pre_txt = " ".join(p.alltext() for p in pre_ps)
+            for term in dict.fromkeys(cand_terms):
+                if re.search(rf"(?<![A-Za-z0-9-]){re.escape(term)}(?![A-Za-z0-9-])", pre_txt):
+                    if not re.search(rf"{re.escape(term)}\s*(?:\([^)]+\)|—|means\b|is\b)", pre_txt):
+                        warn(f"station {cid}: uses \"{term}\" before explaining it in plain English — define every technical term prior to using it")
+            for ni in nameits:
+                for b in ni.find(lambda x: x.tag == "b"):
+                    defined_terms.add(b.alltext().strip().lower())
+                    for acr in re.findall(r"\b[A-Z][A-Z0-9-]{1,}\b", b.alltext()):
+                        defined_terms.add(acr.lower())
+            for dl in c.find(lambda n: n.tag == "dl" and "terms" in n.cls):
+                for b in dl.find(lambda x: x.tag == "b"):
+                    defined_terms.add(b.alltext().strip().lower())
     for tr in R.find(lambda n: "callout" in n.cls and "trap" in n.cls):
         if not tr.up(lambda n: "checkpoint" in n.cls or "cp-body" in n.cls):
             warn(f"line {tr.line}: a trap callout outside the checkpoint. Put traps in <div class=\"traps\"> at the end of the station")
@@ -250,6 +389,10 @@ def main(folder):
                     edge = (mm.group(1) == "circle" and (x - r < 10 or x + r > 990 or y - r < 10 or y + r > 990)) or (mm.group(1) != "circle" and (x < 10 or x + w > 990 or y < 10 or y + h > 990))
                     if edge:
                         warn(f"visuals.js: Kit.{kind}(\"{vid}\") mark touches screenshot edge (x={x}, y={y}) — recrop source image with wider margin so UI content is not cut off")
+        if kind in ("tree", "dag", "flow"):
+            bstart = vis.find("{", m.end())
+            if bstart >= 0:
+                _check_viz_coverage(kind, vid, _extract_balanced(vis, bstart, "{", "}"), warn)
         if vid not in all_ids: err(f"visuals.js: Kit.{kind}(\"{vid}\") but content.html has no element with id=\"{vid}\"")
         if kind == "derive":
             bstart = vis.find("{", m.end())

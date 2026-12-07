@@ -74,7 +74,7 @@ LAYOUT_JS = r"""(function(phone) {
       }
     }
   });
-  const skipGhost = "i,hr,br,svg,path,rect,circle,line,polygon,polyline,canvas,img,input,textarea,select,.grab,.tr,.dot,.line-band,.hero-lines,.pbar,.sbar,.ex-bars,.od-grip,.pa-roll,.pa-art,.pa-vis,.pa-nav,.boot-bar,.t-bar,.k-cam-sep,.k-np-track,.k-np-bar,.spacer,.st,.tk,.mk,.fi,.ci,.k-qb-cell,.sheet-scrim,.dropover,.toast,.ex-try";
+  const skipGhost = "i,hr,br,svg,path,rect,circle,line,polygon,polyline,canvas,img,input,textarea,select,.grab,.tr,.dot,.line-band,.hero-lines,.pbar,.sbar,.ex-bars,.od-grip,.pa-roll,.pa-art,.pa-vis,.pa-nav,.boot-bar,.t-bar,.k-cam-sep,.k-np-track,.k-np-bar,.spacer,.st,.tk,.mk,.fi,.ci,.k-qb-cell,.k-qb-grid,.sheet-scrim,.dropover,.toast,.ex-try";
   document.querySelectorAll("main div, main section, main article, main aside, main header, main footer, main nav, main ul, main ol, main dl, main p, main span, main details, main summary").forEach(el => {
     if (el.matches(skipGhost) || el.closest("[hidden],svg,.boot,.pick-art")) return;
     const cs = getComputedStyle(el);
@@ -479,7 +479,7 @@ def main():
                               bad.push(`explainer .ex-win trapped scroll in #${w.closest('.viz')?.id || '?'}`);
                             }
                           });
-                          const skipExGhost = "i,hr,br,td,th,svg,path,rect,circle,line,polygon,polyline,canvas,img,input,textarea,select,.grab,.tr,.dot,.line-band,.hero-lines,.pbar,.sbar,.ex-bars,.od-grip,.pa-roll,.pa-art,.pa-vis,.pa-nav,.boot-bar,.t-bar,.k-cam-sep,.k-np-track,.k-np-bar,.spacer,.st,.tk,.mk,.fi,.ci,.k-qb-cell,.k-dp-blank,.sheet-scrim,.dropover,.toast,.ex-try";
+                          const skipExGhost = "i,hr,br,td,th,svg,path,rect,circle,line,polygon,polyline,canvas,img,input,textarea,select,.grab,.tr,.dot,.line-band,.hero-lines,.pbar,.sbar,.ex-bars,.od-grip,.pa-roll,.pa-art,.pa-vis,.pa-nav,.boot-bar,.t-bar,.k-cam-sep,.k-np-track,.k-np-bar,.spacer,.st,.tk,.mk,.fi,.ci,.k-qb-cell,.k-qb-grid,.k-dp-blank,.sheet-scrim,.dropover,.toast,.ex-try";
                           document.querySelectorAll('.ex-text, .ex-media, .ex-vpanel, .ex .viz-stage *').forEach(el => {
                             if (el.matches(skipExGhost) || el.closest("[hidden],svg,.boot,.pick-art")) return;
                             const cs = getComputedStyle(el);

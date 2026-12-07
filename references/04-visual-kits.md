@@ -358,6 +358,8 @@ Kit.tree("k-id3", {
 | `steps[].reveal` | Node IDs (plus ancestors) revealed so far, or `"all"`. |
 | `steps[].on`, `visit`, `prune`, `deps`, `doneDeps`, `order`, `attrs`, `overview` | Active/visited/pruned subtrees plus active/done dependency arrows, evaluation order watermark, revealed attributes, and full-view zoom-out trigger. |
 
+> **Zero-Skipped-Nodes & In-Depth Walkthrough Standard (`check.py` enforced):** Every non-terminal node in `Kit.tree` (and its nested `memo` DAG) must have a plain-English `use:` tooltip and appear in at least one step's `on: [...]` (`<= 2` nodes per non-overview step). Every step `d` must be `>= 12` words explaining *where we are*, *exact numbers or rule checked*, *why it continues or gets cut*, and *what happens next*—never assuming unexplained jargon. If `board` is present, update `board` on every step. End with an `overview: true` summary step.
+
 ## Kit.dag — directed acyclic graphs (Sugiyama layered DAG)
 
 ```js
@@ -381,7 +383,7 @@ Kit.dag("k-expr-dag", {
 | `nodes` | `[{ id, t, sub?, tag?, role?, layer?, order?, shared?, use? }]`. Nodes with > 1 parent (or `shared: true`) render with a double-halo `.k-dag-shared` ring. |
 | `edges` | `[{ id?, from, to, label?, role?, kind?, use? }]`. Uses longest-path topological ranking, 2-pass barycenter crossing reduction, and side-channel skip-layer routing. |
 | `rankDir`, `edgeLabels`, `showOrder`, `zoom` | Optional `"TB"` (default) / `"BT"` direction, `"all"` edge pills (default active-only), topological `.k-ord` numbering (`true`), and 2D camera **Auto / Zoomed / Overview** controls (auto-enabled for ≥ 7 nodes, ≥ 4 layers, or whenever wider than the viewport on mobile). |
-| `steps` | Optional `{ t, d, on, visit, edges, reveal, overview }`; defaults to wave-by-wave Kahn topological evaluation. |
+| `steps` | Optional `{ t, d, on, visit, edges, reveal, overview }`; defaults to wave-by-wave Kahn topological evaluation. For teaching guides, author explicit node-by-node steps (`<= 2` nodes in `on`, `>= 12` words in `d`, `use:` on every node, `overview: true` at the end) — `check.py` warns if any node is skipped. |
 
 ## Kit.dp — DP tables & dependency fill (`1d`, `2d`, `interval`, `bitmask`)
 

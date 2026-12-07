@@ -361,10 +361,15 @@ Kit.tree("tr-id3", {
     ]
   },
   steps: [
-    { t: "Pick root: Outlook (IG = 0.25)", d: "Outlook reduces entropy the most, so it sits at the root.", on: ["root"], reveal: ["root"] },
-    { t: "Overcast yields an instant leaf", d: "All 4 Overcast days are Yes (H = 0), so that branch terminates cleanly.", on: ["over"], reveal: ["root", "sunny", "over", "rain"], visit: ["root", "over"] },
-    { t: "Split Sunny on Humidity", d: "Sunny splits into High → No and Normal → Yes.", on: ["sn"], reveal: ["root", "sunny", "over", "rain", "sh", "sn"], visit: ["root", "sunny", "sh", "sn"] },
-    { t: "Split Rain on Wind (full tree)", d: "Rain splits into Strong → No and Weak → Yes. Hover any node to trace its path.", on: ["rw"], reveal: "all", visit: ["root", "over", "sunny", "sh", "sn", "rain", "rs", "rw"] }
+    { t: "1. Root question: Outlook (IG = 0.25 bits)", d: "Information Gain measures how much a question cleans up mixed Yes/No answers. Outlook removes the most uncertainty (0.25 bits), so it goes at the top.", on: ["root"], reveal: ["root"] },
+    { t: "2. Overcast branch → instant pure leaf (Yes)", d: "All 4 Overcast days are Yes (0 No), so uncertainty (entropy H) is 0. No more questions are needed—this branch stops immediately.", on: ["over"], visit: ["root"], reveal: ["root", "sunny", "over", "rain"] },
+    { t: "3. Sunny branch still mixed → ask Humidity?", d: "Sunny has 5 days (2 Yes, 3 No), so we cannot stop yet. Humidity is the best next question to separate those 5 sunny days.", on: ["sunny"], visit: ["root", "over"], reveal: ["root", "sunny", "over", "rain", "sh", "sn"] },
+    { t: "4. Sunny + High Humidity → Play = No", d: "All 3 sunny days with High humidity were No (3/3 pure). That gives us a clean stopping leaf: Play = No.", on: ["sh"], visit: ["root", "over", "sunny"], reveal: ["root", "sunny", "over", "rain", "sh", "sn"] },
+    { t: "5. Sunny + Normal Humidity → Play = Yes", d: "All 2 sunny days with Normal humidity were Yes (2/2 pure). That finishes the entire Sunny side with a Play = Yes leaf.", on: ["sn"], visit: ["root", "over", "sunny", "sh"], reveal: ["root", "sunny", "over", "rain", "sh", "sn"] },
+    { t: "6. Rain branch still mixed → ask Wind?", d: "Rain has 5 days (3 Yes, 2 No), so it also needs one follow-up question. Wind splits those 5 rainy days cleanly.", on: ["rain"], visit: ["root", "over", "sunny", "sh", "sn"], reveal: "all" },
+    { t: "7. Rain + Strong Wind → Play = No", d: "Both rainy days with Strong wind were No (2/2 pure), so this branch ends immediately at Play = No.", on: ["rs"], visit: ["root", "over", "sunny", "sh", "sn", "rain"], reveal: "all" },
+    { t: "8. Rain + Weak Wind → Play = Yes", d: "All 3 rainy days with Weak wind were Yes (3/3 pure), finishing the last branch of the tree.", on: ["rw"], visit: ["root", "over", "sunny", "sh", "sn", "rain", "rs"], reveal: "all" },
+    { t: "9. Full ID3 decision tree overview", d: "Zoomed out across all 8 nodes: every path from Outlook at the top ends at a 100% pure Yes or No leaf.", on: ["root"], visit: ["over", "sunny", "sh", "sn", "rain", "rs", "rw"], reveal: "all", overview: true }
   ]
 });
 
@@ -458,9 +463,14 @@ Kit.tree("tr-ab", {
     ]
   },
   steps: [
-    { t: "Explore Left MIN branch", d: "MIN checks 4 and 7, returning min(4, 7) = 4. MAX now guarantees α = 4.", on: ["min1", "l1"], visit: ["max", "min1", "l1", "l2"] },
-    { t: "Right MIN sees 2 ≤ α (4)", d: "MIN's first leaf is 2, so this branch can never return more than 2.", on: ["r1"], visit: ["max", "min1", "l1", "l2", "min2", "r1"] },
-    { t: "Prune remaining leaf (β ≤ α)", d: "Leaf d is slashed and skipped! MAX selects the green Left move with optimal score 4.", on: ["min1", "l1"], visit: ["max", "min1", "l1", "l2", "min2", "r1"], prune: ["r2"], path: ["max", "min1", "l1"] }
+    { t: "1. Start at MAX Root (wants highest score)", d: "In this two-player game tree, MAX wants the highest final score while MIN tries to hold the score down. We start at MAX with no guaranteed floor yet (α = −∞).", on: ["max"], reveal: ["max", "min1", "min2"] },
+    { t: "2. Enter MIN (Left) (opponent wants lowest)", d: "MAX tests the Left move first, handing the turn to opponent MIN, who will pick the smallest score between its two leaves.", on: ["min1"], visit: ["max"], reveal: ["max", "min1", "min2", "l1", "l2"] },
+    { t: "3. Left leaf scores 4", d: "MIN sees leaf a = 4 first. MIN now knows it can hold MAX to at most 4 on this Left move.", on: ["l1"], visit: ["max", "min1"], reveal: ["max", "min1", "min2", "l1", "l2"] },
+    { t: "4. Right leaf scores 7 → MIN picks 4 (α = 4)", d: "MIN compares 4 vs 7 and picks the smaller score 4. MAX now has a guaranteed floor of α = 4 in its pocket before checking the Right move.", on: ["l2"], visit: ["max", "min1", "l1"], reveal: ["max", "min1", "min2", "l1", "l2"] },
+    { t: "5. Enter MIN (Right) to test Right move", d: "Now MAX checks if the Right move can beat α = 4. Remember, MIN will again pick the smallest leaf on this side.", on: ["min2"], visit: ["max", "min1", "l1", "l2"], reveal: "all" },
+    { t: "6. First leaf scores 2 (β = 2 ≤ α = 4!)", d: "MIN's first leaf is 2, so MIN's upper cap β drops to 2. Since 2 is already worse than MAX's guaranteed 4, MAX will never pick this Right move.", on: ["r1"], visit: ["max", "min1", "l1", "l2", "min2"], reveal: "all" },
+    { t: "7. Prune leaf d (9?) without looking!", d: "Even though hidden leaf d is 9, MIN would still force 2 over 9. So we slash leaf d immediately—saving work without changing the answer.", on: ["r2"], visit: ["max", "min1", "l1", "l2", "min2", "r1"], prune: ["r2"], reveal: "all" },
+    { t: "8. Optimal move: MAX picks Left (4)", d: "Zoomed out: Alpha-Beta pruning skipped leaf d completely and still proved the Left move (score 4) is optimal.", on: ["max", "l1"], visit: ["min1", "l2", "min2", "r1"], prune: ["r2"], path: ["max", "min1", "l1"], reveal: "all", overview: true }
   ]
 });
 
@@ -628,10 +638,15 @@ Kit.dag("dag-expr", {
     { id: "e10", from: "sub", to: "c" }
   ],
   steps: [
-    { t: "1. Start at root sum +", d: "Top operator divides the expression into two main sub-terms anchored at addT.", on: ["addT"], reveal: ["addT", "addL", "mul2"], edges: ["e1", "e2"] },
-    { t: "2. Expand left branch with skip-edge to a", d: "Left + points straight to input a and product mul1.", on: ["addL", "mul1"], reveal: ["addT", "addL", "mul2", "mul1", "a"], visit: ["addT"], edges: ["e3", "e4", "e5"] },
-    { t: "3. Converge on double-halo shared (b - c)", d: "Both mul1 and mul2 point to the single shared minus node instead of cloning a subtree.", on: ["sub"], reveal: ["addT", "addL", "mul2", "mul1", "a", "sub"], visit: ["addT", "addL", "mul1"], edges: ["e6", "e7"] },
-    { t: "4. Anchor shared leaves a, b, c, d", d: "All variable leaves resolve cleanly with zero duplicate subtrees anywhere in memory.", on: ["a", "b", "c", "d"], reveal: "all", visit: ["addT", "addL", "mul1", "mul2", "sub"], edges: ["e8", "e9", "e10"] },
-    { t: "5. Complete expression DAG overview", d: "Zoomed out to view the entire 9-node DAG, skip-layer corridor edge to a, and shared double halos.", overview: true, reveal: "all", on: ["addT", "sub", "a"], visit: ["addL", "mul1", "mul2", "b", "c", "d"], edges: ["e1", "e2", "e3", "e6", "e7"] }
+    { t: "1. Root + combines the two main terms", d: "A one-way expression graph (DAG) avoids repeating identical math pieces. The top + adds left term a + a*(b−c) and right term (b−c)*d.", on: ["addT"], reveal: ["addT", "addL", "mul2"], edges: ["e1", "e2"] },
+    { t: "2. Left + adds a and product a*(b−c)", d: "Moving left, this + operator joins input variable a directly with the multiplication node a * (b − c).", on: ["addL"], reveal: ["addT", "addL", "mul2", "mul1", "a"], visit: ["addT"], edges: ["e3", "e4"] },
+    { t: "3. Product a * (b−c) shares a and (b−c)", d: "The first * node multiplies shared input a by the shared (b − c) node instead of building separate copies.", on: ["mul1"], reveal: ["addT", "addL", "mul2", "mul1", "a", "sub"], visit: ["addT", "addL"], edges: ["e5", "e6"] },
+    { t: "4. Right product (b−c) * d reuses (b−c)", d: "Instead of building a second (b − c) subtree, the right * node points straight to the exact same (b − c) box.", on: ["mul2"], reveal: ["addT", "addL", "mul2", "mul1", "a", "sub", "d"], visit: ["addT", "addL", "mul1"], edges: ["e7", "e8"] },
+    { t: "5. Double-halo shared node (b − c)", d: "Both * nodes point into this single minus box (highlighted with a double ring). Computing b − c once serves both branches.", on: ["sub"], reveal: ["addT", "addL", "mul2", "mul1", "a", "sub", "b", "c", "d"], visit: ["addT", "addL", "mul1", "mul2"], edges: ["e6", "e7", "e9", "e10"] },
+    { t: "6. Shared input leaf a (used twice)", d: "Variable a is stored in one leaf box and read twice via the skip-edge from addL and the edge from mul1.", on: ["a"], reveal: "all", visit: ["addT", "addL", "mul1", "mul2", "sub"], edges: ["e3", "e5"] },
+    { t: "7. Input leaf b (left side of b − c)", d: "Variable b supplies the left value into the shared minus node, so it only needs to live in one place in memory.", on: ["b"], reveal: "all", visit: ["addT", "addL", "mul1", "mul2", "sub", "a"], edges: ["e9"] },
+    { t: "8. Input leaf c (right side of b − c)", d: "Variable c supplies the right value subtracted from b inside the shared (b − c) node.", on: ["c"], reveal: "all", visit: ["addT", "addL", "mul1", "mul2", "sub", "a", "b"], edges: ["e10"] },
+    { t: "9. Input leaf d (multiplied on the right)", d: "Variable d supplies the right-hand factor to mul2, completing (b − c) * d.", on: ["d"], reveal: "all", visit: ["addT", "addL", "mul1", "mul2", "sub", "a", "b", "c"], edges: ["e8"] },
+    { t: "10. Complete expression DAG overview", d: "Zoomed out to show all 9 nodes: zero duplicate subtrees exist because both a and (b − c) are shared cleanly.", overview: true, reveal: "all", on: ["addT", "sub"], visit: ["addL", "mul1", "mul2", "a", "b", "c", "d"], edges: ["e1", "e2", "e3", "e6", "e7"] }
   ]
 });
