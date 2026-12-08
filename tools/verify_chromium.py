@@ -414,6 +414,33 @@ def main():
                     })()""")
                     if mc_err:
                         problems.append(f"{tag} {mc_err}")
+                    ui_bad = cdp.eval(r"""(() => {
+                      const bad = [], iw = window.innerWidth;
+                      document.querySelectorAll('.opt > span, .q-text, .q-exp').forEach(el => {
+                        const r = el.getBoundingClientRect();
+                        if (!r.width || !r.height) return;
+                        const p = el.closest('.opt, .q');
+                        if (!p) return;
+                        const pr = p.getBoundingClientRect();
+                        if (r.right > pr.right + 2 || r.left < pr.left - 2) {
+                          bad.push(`quiz text overflows card: "${(el.textContent||'').trim().slice(0,32)}"`);
+                        }
+                      });
+                      document.querySelectorAll('.k-readout').forEach(el => {
+                        const r = el.getBoundingClientRect();
+                        if (!r.width || !r.height) return;
+                        if (r.left < -1 || r.right > iw + 1) bad.push(`k-readout overflows viewport (${Math.round(r.left)}..${Math.round(r.right)} vs ${iw})`);
+                      });
+                      document.querySelectorAll('.m, .eq, .q, .fc-face').forEach(el => {
+                        if (el.closest('code, pre')) return;
+                        const txt = el.textContent || '';
+                        const m = txt.match(/(?<!\\)\\[A-Za-z]{2,}\b/);
+                        if (m) bad.push(`unrendered TeX "${m[0]}" in .${el.className.split(' ')[0]}`);
+                      });
+                      return bad;
+                    })()""") or []
+                    for it in ui_bad:
+                        problems.append(f"{tag} {it}")
 
                 if args.shots and (sz, theme) in (("lap", "light"), ("ph", "light"), ("ph", "dark")):
                     shot = cdp.call("Page.captureScreenshot", {"format": "png"})

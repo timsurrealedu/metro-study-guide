@@ -443,6 +443,39 @@ def main(folder):
         sets = q.get("sets") or ([see] if see else []) + (["exam"] if q.get("exam") else [])
         if not sets: warn(f"{tag}: not in any set (add \"see\" or \"sets\"), so it never shows")
         sets_have.update(sets)
+    SUPPORTED_TEX = {
+        "times","div","pm","mp","le","ge","leq","geq","neq","ne","equiv","approx","simeq","cong","sim","asymp","doteq","propto",
+        "to","rightarrow","leftarrow","leftrightarrow","implies","Rightarrow","Leftarrow","iff","Leftrightarrow","mapsto",
+        "cdot","bullet","circ","star","setminus","lfloor","rfloor","lceil","rceil","vert","mid","oplus","langle","rangle","top","bot",
+        "pi","theta","vartheta","Delta","alpha","beta","gamma","delta","epsilon","varepsilon","zeta","eta","lambda","mu","nu","xi",
+        "rho","varrho","sigma","varsigma","tau","phi","varphi","chi","psi","omega","varpi","Gamma","Theta","Lambda","Sigma","Phi","Psi","Omega",
+        "ell","hbar","Re","Im","wp","aleph","prime","dagger","ddagger","ohm","angstrom","rightleftharpoons","infty","degree","partial","nabla",
+        "forall","exists","emptyset","varnothing","in","notin","subset","subseteq","supset","supseteq","cup","cap","land","lor","lnot","neg",
+        "therefore","because","perp","parallel","nparallel","angle","measuredangle","sphericalangle","triangle","ldots","cdots","vdots","ddots","dots",
+        "quad","qquad","min","max","argmin","argmax","lim","arg","log","ln","exp","sin","cos","tan","sec","csc","cot","det","sum","prod","int",
+        "left","right","bigl","bigr","Bigl","Bigr","big","Big","frac","dfrac","binom","sqrt","xrightarrow","begin","end",
+        "bar","overline","hat","tilde","vec","dot","abs","dd","text","mathrm","mathbf","boldsymbol","pmb","textbf","mathcal","mathscr","mathbb","mathfrak","mathsf","mathit","mathtt","texttt","textit","emph","underline","operatorname",
+    }
+    def check_tex_cmds(txt, where):
+        clean = re.sub(r"<code\b[^>]*>.*?</code>|<pre\b[^>]*>.*?</pre>", "", str(txt or ""), flags=re.S | re.I)
+        clean = re.sub(r"[A-Za-z]:\\[^\s\"'<]+", "", clean)
+        for m in re.finditer(r"(?<!\\)\\([A-Za-z]{2,})(?![\\A-Za-z])", clean):
+            cmd = m.group(1)
+            if cmd not in SUPPORTED_TEX:
+                warn(f"{where}: unsupported TeX command \\{cmd} (will render literally)")
+    for i, q in enumerate(quiz):
+        tag = f"quiz.json item {i + 1}" + (f" ({q.get('id')})" if q.get("id") else "")
+        check_tex_cmds(q.get("q"), tag)
+        check_tex_cmds(q.get("e"), tag)
+        for o_item in (q.get("o") or []):
+            if isinstance(o_item, list):
+                check_tex_cmds(o_item[0] if len(o_item) > 0 else "", tag)
+                check_tex_cmds(o_item[2] if len(o_item) > 2 else "", tag)
+    for i, f in enumerate(flash):
+        check_tex_cmds(f.get("f"), f"flash.json item {i + 1}")
+        check_tex_cmds(f.get("b"), f"flash.json item {i + 1}")
+    for m_el in R.find(lambda n: "m" in n.cls or "eq" in n.cls):
+        check_tex_cmds(m_el.alltext(), "content.html math")
     for s in sets_used:
         if s and s not in sets_have: warn(f"quiz set \"{s}\" is placed in content.html but has no questions")
     for i, f in enumerate(flash):

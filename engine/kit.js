@@ -45,18 +45,22 @@ const fit=(t,w,fs)=>V.wrap(t,Math.max(6,Math.floor(w/CW(fs))));
 const tlines=(x,y,lines,cls,lh,anchor="start")=>`<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${lines.map((l,i)=>`<tspan x="${x}" dy="${i?lh:0}">${l}</tspan>`).join("")}</text>`;
 const escAttr=s=>String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const escHtml=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const fmtHtmlLabel=s=>escHtml(s).replace(/([A-Za-z0-9\u0370-\u03FF)\]])_\{([^}]+)\}/g,"$1<sub>$2</sub>").replace(/(?<![A-Za-z0-9_])([A-Za-z\u0370-\u03FF])_([A-Za-z0-9']{1,3})(?![A-Za-z0-9_])/g,"$1<sub>$2</sub>").replace(/([A-Za-z0-9\u0370-\u03FF)\]])\^\{([^}]+)\}/g,"$1<sup>$2</sup>").replace(/([A-Za-z0-9\u0370-\u03FF)\]])\^([A-Za-z0-9'*+-])(?![A-Za-z0-9_])/g,"$1<sup>$2</sup>");
+const fmtSvgLabel=s=>escHtml(s).replace(/([A-Za-z0-9\u0370-\u03FF)\]])_\{([^}]+)\}/g,'$1<tspan baseline-shift="sub" font-size="0.72em">$2</tspan>').replace(/(?<![A-Za-z0-9_])([A-Za-z\u0370-\u03FF])_([A-Za-z0-9']{1,3})(?![A-Za-z0-9_])/g,'$1<tspan baseline-shift="sub" font-size="0.72em">$2</tspan>').replace(/([A-Za-z0-9\u0370-\u03FF)\]])\^\{([^}]+)\}/g,'$1<tspan baseline-shift="super" font-size="0.72em">$2</tspan>').replace(/([A-Za-z0-9\u0370-\u03FF)\]])\^([A-Za-z0-9'*+-])(?![A-Za-z0-9_])/g,'$1<tspan baseline-shift="super" font-size="0.72em">$2</tspan>');
 const roleKey=r=>{const k=E.ROLE_MAP&&E.ROLE_MAP[String(r||"").trim().toLowerCase()];return k&&k!=="s"?k:""};
 const roleCol=(r,def)=>{const k=roleKey(r);return k?`var(--m-${k})`:def};
 const roleAttr=r=>{const k=roleKey(r);return k?` data-role="${k}" style="--rc:var(--m-${k})"`:""};
 const branchRole=txt=>{const s=String(txt||"").trim();if(/^(yes|true|pass|ok|valid|allow|accept|hit|match|ya|benar)\b/i.test(s))return "r";if(/^(no|false|fail|error|reject|block|deny|prune|cut|miss|tidak|salah)\b/i.test(s))return "k";return ""};
 function pillSvg(x,y,txt,o={}){
   const s=String(txt||"").trim();if(!s)return "";
-  const W=o.W||640,H=o.H||360,fs=o.fs||12,pw=Math.max(o.minW||32,Math.ceil(s.length*fs*.66)+22),ph=fs+14;
+  const plainLen=s.replace(/[_^]\{([^}]*)\}/g,"$1").replace(/[_^]/g,"").length;
+  const hasScript=/[_^]/.test(s);
+  const W=o.W||640,H=o.H||360,fs=o.fs||12,pw=Math.max(o.minW||32,Math.ceil(plainLen*fs*.66)+24),ph=fs+(hasScript?18:14);
   const minX=o.minX??4,maxX=o.maxX??(W-4),minY=o.minY??4,maxY=o.maxY??(H-4);
   const px=V.clamp(x-pw/2,minX,Math.max(minX,maxX-pw)),py=V.clamp(y-ph/2,minY,Math.max(minY,maxY-ph));
   const rk=roleKey(o.role),st=o.color?`--rc:${o.color};`:rk?`--rc:var(--m-${rk});`:"";
   const cls=o.cls||"k-pill",tcls=o.tcls||"k-pill-t";
-  return `<g${o.feat?` class="k-feat" data-feat="${escAttr(o.feat)}"`:""}${rk?` data-role="${rk}"`:""}${o.use?` data-use="${escAttr(o.use)}" data-uname="${escAttr(o.uname||s)}"`:""}${st?` style="${st}"`:""}><rect class="${cls}${o.on?" on":""}" x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw}" height="${ph}" rx="${(ph/2).toFixed(1)}"/><text class="${tcls}" x="${(px+pw/2).toFixed(1)}" y="${(py+ph/2+fs*.35).toFixed(1)}" text-anchor="middle">${escHtml(s)}</text></g>`;
+  return `<g${o.feat?` class="k-feat" data-feat="${escAttr(o.feat)}"`:""}${rk?` data-role="${rk}"`:""}${o.use?` data-use="${escAttr(o.use)}" data-uname="${escAttr(o.uname||s)}"`:""}${st?` style="${st}"`:""}><rect class="${cls}${o.on?" on":""}" x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw}" height="${ph}" rx="${(ph/2).toFixed(1)}"/><text class="${tcls}" x="${(px+pw/2).toFixed(1)}" y="${(py+ph/2+fs*(hasScript?.3:.35)).toFixed(1)}" text-anchor="middle">${fmtSvgLabel(s)}</text></g>`;
 }
 function placeClearPill(mx,my,txt,boxes,placed,W,H,fs=10.5,minW=28){
   const s=String(txt||"").trim(),pw=Math.max(minW,Math.ceil(s.length*fs*.66)+22),ph=fs+14;
@@ -100,7 +104,7 @@ function mountAnatomy(S,o={}){
     if(!title&&!msg){useBox.hidden=true;useBox.innerHTML="";return}
     useBox.hidden=false;
     const st=color?` style="--rc:${color}"`:"";
-    useBox.innerHTML=title?`<b${st}>${escHtml(title)}</b><span>${escHtml(msg||"")}</span>`:`<span>${escHtml(msg)}</span>`;
+    useBox.innerHTML=title?`<b${st}>${fmtHtmlLabel(title)}</b><span>${fmtHtmlLabel(msg||"")}</span>`:`<span>${fmtHtmlLabel(msg)}</span>`;
   };
   function setItems(list){
     items=(list||[]).filter(Boolean);
@@ -108,7 +112,7 @@ function mountAnatomy(S,o={}){
     leg.hidden=false;
     leg.innerHTML=items.map(it=>{
       const rk=roleKey(it.role),c=it.color||(rk?`var(--m-${rk})`:"var(--pc)");
-      return `<button type="button" class="k-leg-item" style="--rc:${c}"${rk?` data-role="${rk}"`:""}${it.feat?` data-feat="${escAttr(it.feat)}"`:""}${it.use?` data-use="${escAttr(it.use)}"`:""} aria-pressed="false"><span class="k-sw-ic">${swatchSvg(it.swatch||"dot")}</span><span>${escHtml(it.label)}</span></button>`;
+      return `<button type="button" class="k-leg-item" style="--rc:${c}"${rk?` data-role="${rk}"`:""}${it.feat?` data-feat="${escAttr(it.feat)}"`:""}${it.use?` data-use="${escAttr(it.use)}"`:""} aria-pressed="false"><span class="k-sw-ic">${swatchSvg(it.swatch||"dot")}</span><span>${fmtHtmlLabel(it.label)}</span></button>`;
     }).join("");
     if(!useBox.innerHTML)showUse(null,defUse);
   }
@@ -641,6 +645,12 @@ function mountGraph(svg,S,o,pane){
   const standalone=!pane;
   const wantAnatomy=standalone&&o.legend!==false&&(o.legend||F.some(f=>f.role||f.use)||ex.zones.length||ex.shade.length||ex.riemann.length||ex.tangents.length||ex.vectors.length||ex.vlines.length||ex.hlines.length||(o.steps||[]).some(s=>s.zones||s.shade||s.riemann||s.tangents||s.vectors||s.vlines||s.hlines));
   const an=wantAnatomy?mountAnatomy(S,{showUse:true,legend:o.legend,defaultUse:"Hover the curve or tap a legend chip to inspect each graph part."}):null;
+  let readoutEl=null;
+  if(o.readout){
+    readoutEl=h("div",{class:"k-readout","aria-live":"polite"});
+    if(pane)pane.insertBefore(readoutEl,svg);
+    else S.stage.append(readoutEl);
+  }
   function syncLegend(){
     if(!an)return;
     if(Array.isArray(o.legend)){an.setItems(o.legend);return}
@@ -707,7 +717,7 @@ function mountGraph(svg,S,o,pane){
     s+=`</g>`;
     if(X.min<=0&&X.max>=0){const x0=sx(0);s+=`<line class="k-axis" x1="${x0}" y1="${T}" x2="${x0}" y2="${H-B}"/><polygon class="k-axis-arr" points="${x0},${T-6} ${x0-4},${T+2} ${x0+4},${T+2}"/>`}
     if(Y.min<=0&&Y.max>=0){const y0=sy(0);s+=`<line class="k-axis" x1="${L}" y1="${y0}" x2="${W-R}" y2="${y0}"/><polygon class="k-axis-arr" points="${W-R+6},${y0} ${W-R-2},${y0-4} ${W-R-2},${y0+4}"/>`}
-    s+=`<text class="k-s k-axl" x="${W-R}" y="${H-B+38}" text-anchor="end">${X.label||"x"}</text><text class="k-s k-axl" x="6" y="18">${Y.label||"y"}</text>`;
+    s+=`<text class="k-s k-axl" x="${W-R}" y="${H-B+34}" text-anchor="end">${fmtSvgLabel(X.label||"x")}</text><text class="k-s k-axl" x="6" y="18">${fmtSvgLabel(Y.label||"y")}</text>`;
     const pb={W,H,fs:11.5,minX:L+2,maxX:W-R-2,minY:T+2,maxY:H-B-2};
     arr(ex.zones).forEach((z,j)=>{if(!z.label)return;const x1=sx(val(z.x1,X.min)),x2=sx(val(z.x2,X.max)),y1=sy(val(z.y2,Y.max));
       s+=pillSvg((x1+x2)/2,Math.max(T+16,y1+18),z.label,{...pb,role:z.role,color:z.color||roleCol(z.role,PAL(j)),feat:`zone-${j}`,use:z.use})});
@@ -742,7 +752,7 @@ function mountGraph(svg,S,o,pane){
       const f=val(vc.from),t=val(vc.to);if(!f||!t)return;const rk=roleKey(vc.role||"a"),c=vc.color||roleCol(vc.role,j?PAL(j):"var(--c2)");
       s+=`<g class="k-feat" data-feat="vec-${j}"${rk?` data-role="${rk}"`:""}${vc.use?` data-use="${escAttr(vc.use)}" data-uname="${escAttr(vc.label||"Vector")}"`:""}><line class="k-vec" x1="${sx(f[0]).toFixed(1)}" y1="${sy(f[1]).toFixed(1)}" x2="${sx(t[0]).toFixed(1)}" y2="${sy(t[1]).toFixed(1)}" style="stroke:${c};${vc.dash?"stroke-dasharray:6 5":""}" marker-end="url(#${S.uid}-vec-${j})"/></g>`;
       if(vc.label){const mx=(sx(f[0])+sx(t[0]))/2,my=(sy(f[1])+sy(t[1]))/2-18;s+=pillSvg(mx,my,vc.label,{...pb,role:rk,color:c})}});
-    (o.points||[]).forEach(pt=>{s+=`<circle class="k-pt" cx="${sx(pt[0])}" cy="${sy(pt[1])}" r="5.5"/>`+(pt[2]?`<text class="k-s k-halo" x="${clx(sx(pt[0])+9,pt[2].length*6.8,"start")}" y="${cly(sy(pt[1])-8)}">${pt[2]}</text>`:"")});
+    (o.points||[]).forEach(pt=>{s+=`<circle class="k-pt" cx="${sx(pt[0])}" cy="${sy(pt[1])}" r="5.5"/>`+(pt[2]?`<text class="k-s k-halo" x="${clx(sx(pt[0])+9,pt[2].length*6.8,"start")}" y="${cly(sy(pt[1])-8)}">${fmtSvgLabel(pt[2])}</text>`:"")});
     s+=`</g>`;
     arr(ex.shade).forEach((sh,j)=>{const f1=F[sh.fn||0];if(!f1||!sh.label)return;const a=val(sh.from,X.min),b=val(sh.to,X.max),mx=val(sh.lx,(a+b)/2),y1=fval(f1,mx),ly=sh.ly!=null?sy(val(sh.ly)):(isFinite(y1)?(sy(y1)+sy(0))/2:(T+H-B)/2);
       s+=pillSvg(sx(mx),ly,sh.label,{...pb,fs:12,role:sh.role||"g",color:sh.color||roleCol(sh.role,j?PAL(j):"var(--pc)"),feat:`shade-${j}`})});
@@ -752,14 +762,14 @@ function mountGraph(svg,S,o,pane){
       const rk=roleKey(dt.role),c=dt.color||roleCol(dt.role,col(F[dt.fn||0]||{},dt.fn||0)),cw=6.8,px=sx(x),py=sy(y);
       if(dt.shape==="diamond")s+=`<polygon class="k-dot" points="${px},${py-7} ${px+7},${py} ${px},${py+7} ${px-7},${py}" style="stroke:${c};fill:${dt.open?"var(--kbg)":c}"/>`;
       else s+=`<circle class="k-dot${dt.open?" open":""}" cx="${px}" cy="${py}" r="6" style="stroke:${c};${dt.open?"":"fill:"+c}"/>`;
-      if(dt.label){const t=lab(dt.label,x,y),lw=t.length*cw,tx=px+12+lw>W-R?px-12-lw:px+12;s+=`<text class="k-s k-halo" x="${clx(tx,lw,"start")}" y="${cly(py-10)}">${t}</text>`}});
+      if(dt.label){const t=lab(dt.label,x,y),lw=t.length*cw,tx=px+12+lw>W-R?px-12-lw:px+12;s+=`<text class="k-s k-halo" x="${clx(tx,lw,"start")}" y="${cly(py-10)}">${fmtSvgLabel(t)}</text>`}});
     marks.forEach((m0,mi)=>{const fn=F[m0.fn||0];if(!fn)return;const m={...m0,x:typeof m0.x==="function"?m0.x(p):m0.x};let y;try{y=m.y!=null?(typeof m.y==="function"?m.y(p):m.y):fn.f(m.x,p)}catch(e){return}if(!isFinite(y)||!isFinite(m.x))return;
       const rk=roleKey(m.role||"r"),c=m.color||roleCol(rk,"var(--pc)"),px=sx(m.x),py=sy(y);
       const t=(m.label!=null?m.label.replace("{x}",num(m.x)).replace("{y}",num(y)):`(${num(m.x)}, ${num(y)})`);
       s+=`<g class="k-feat" data-feat="mark-${mi}"${rk?` data-role="${rk}"`:""}${m.use?` data-use="${escAttr(m.use)}" data-uname="Marked point"`:""}><line class="k-mark" x1="${px}" y1="${H-B}" x2="${px}" y2="${py}"/><line class="k-mark" x1="${L}" y1="${py}" x2="${px}" y2="${py}"/><circle class="k-pulse-ring" cx="${px}" cy="${py}" r="10" style="stroke:${c}"/><circle class="k-pt on" cx="${px}" cy="${py}" r="6.5" style="fill:${c}"/></g>`
         +pillSvg(px,py-24,t,{...pb,role:rk,color:c,feat:`mark-${mi}`})});
-    leg.forEach(g=>{const fn=F[g.k],y=H-legH+12+g.y;s+=`<g class="k-leg${show.includes(g.k)?"":" off"}"><line x1="${L+g.x}" y1="${y-4}" x2="${L+g.x+20}" y2="${y-4}" style="stroke:${col(fn,g.k)};stroke-width:3.5;stroke-linecap:round;${fn.dash?"stroke-dasharray:5 4":""}"/><text class="k-s" x="${L+g.x+26}" y="${y}">${fn.label}</text></g>`});
-    if(o.readout){const rt=String(o.readout(p,{riemannSum:riemSum,riemannN:riemN}));s+=`<text class="k-t k-halo" x="${W-R}" y="18" text-anchor="end">${rt}</text>`}
+    leg.forEach(g=>{const fn=F[g.k],y=H-legH+12+g.y;s+=`<g class="k-leg${show.includes(g.k)?"":" off"}"><line x1="${L+g.x}" y1="${y-4}" x2="${L+g.x+20}" y2="${y-4}" style="stroke:${col(fn,g.k)};stroke-width:3.5;stroke-linecap:round;${fn.dash?"stroke-dasharray:5 4":""}"/><text class="k-s" x="${L+g.x+26}" y="${y}">${fmtSvgLabel(fn.label)}</text></g>`});
+    if(readoutEl){const rt=String(o.readout(p,{riemannSum:riemSum,riemannN:riemN})||"");readoutEl.innerHTML=rt?fmtHtmlLabel(rt):"";}
     s+=`<g class="k-probe" hidden><line class="k-probe-line" x1="0" y1="${T}" x2="0" y2="${H-B}"/><circle class="k-probe-dot" cx="0" cy="0" r="4.5"/></g>`;
     svg.innerHTML=s;justStepped=false;
     syncLegend();

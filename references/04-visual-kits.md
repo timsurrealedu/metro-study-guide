@@ -146,7 +146,7 @@ Kit.graph("k-parabola", {
            c: {label: "c", min: -5, max: 5, step: .5, value: 0, unit: ""}},
   fns: [{f: (x, p) => p.a * x * x + p.c, label: "y = ax² + c"}],
   points: [[2, 4, "A"]],                        // fixed dots [x, y, label?]
-  readout: p => `vertex at (0, ${p.c})`,       // text top-right, updates live
+  readout: p => `vertex at (0, ${p.c})`,       // live HTML readout bar above the plot (wraps cleanly on mobile)
   steps: [
     {t: "y = x²", d: "…", set: {a: 1, c: 0}},
     {t: "Narrower", d: "…", set: {a: 3}},

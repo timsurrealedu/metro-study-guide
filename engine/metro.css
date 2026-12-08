@@ -283,7 +283,13 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4;min
 .proof-tpl .pt-chk:active{transform:scale(.92)}
 .proof-tpl>li.pt-done{background:color-mix(in srgb,var(--ok) 7%,var(--surface));border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
 .proof-tpl>li.pt-done .pt-chk{background:var(--ok);border-color:var(--ok);color:#fff}
-.m{display:inline-flex;align-items:center;gap:5px;padding:0 9px 0 6px;border-radius:999px;background:color-mix(in srgb,var(--mc) 15%,transparent);font-weight:600;font-size:.9em;white-space:nowrap;line-height:1.6}
+.m{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:2px 9px 2px 6px;margin:1px 0;border-radius:999px;background:color-mix(in srgb,var(--mc) 15%,transparent);font-weight:600;font-size:.9em;white-space:nowrap;line-height:1.65;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;vertical-align:middle}
+.m::-webkit-scrollbar{display:none}
+.m-cal{font-family:"Apple Chancery","URW Chancery L","Segoe Script","Brush Script MT",Georgia,serif;font-style:italic;padding-right:.08em}
+.m-bf,.m-bb{font-weight:700;font-style:normal}
+.m-sf{font-family:var(--font);font-style:normal}
+.m-frak{font-family:Georgia,"Times New Roman",serif;font-weight:600}
+.m-ul{text-decoration:underline;text-underline-offset:3px}
 .m::before{content:"";width:.62em;height:.62em;border-radius:50%;background:var(--mc)}
 .m.atp{--mc:var(--atp)}
 .m.car{--mc:var(--carrier)}
@@ -303,7 +309,8 @@ details.more>div{padding:0 20px 18px}
 .viz-stage>*{max-width:100%}
 .viz-stage>.k-tabs{order:-4}
 .viz-stage>.k-legend{order:-3}
-.viz-stage>.k-hud{order:-2}
+.viz-stage>.k-hud,.viz-stage>.k-readout{order:-2}
+.k-readout{width:100%;max-width:100%;text-align:center;font:600 13px/1.45 var(--font);color:var(--text);padding:2px 6px 6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .viz-stage:not(.has-board)>.k-cam-bar{order:-1}
 .viz-stage>.k-use{order:99}
 .viz-stage>svg,.viz-stage>.kit-html{width:100%}
@@ -436,9 +443,10 @@ html[data-motion="on"] .rv:not(.in){transform:translateY(10px) scale(.99)}
 .q{margin:14px 0}
 .q-top{display:flex;gap:10px;align-items:baseline;font:600 13px var(--font);letter-spacing:-.006em}
 .q-top .src{margin-left:auto;font-weight:500}
-.q-text{font:600 18px/1.38 var(--font-d);letter-spacing:-.024em}
+.q-text{font:600 18px/1.38 var(--font-d);letter-spacing:-.024em;max-width:100%;min-width:0;overflow-wrap:anywhere}
 .q-hint{font-size:14px;color:var(--text-2)}
-.opt{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) 22px;gap:12px;align-items:start;text-align:left;width:100%;min-height:48px;padding:12px 14px;color:var(--text);font:400 16px/1.4 var(--font);letter-spacing:-.016em;cursor:pointer;overflow-wrap:anywhere}
+.opt{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) 22px;gap:12px;align-items:start;text-align:left;width:100%;min-height:48px;padding:12px 14px;color:var(--text);font:400 16px/1.44 var(--font);letter-spacing:-.016em;cursor:pointer;overflow-wrap:anywhere}
+.opt>span{min-width:0;max-width:100%}
 .opt+.opt::before{content:"";position:absolute;left:54px;right:0;top:0;height:.5px;background:var(--sep)}
 .opt .mk{width:26px;height:26px;display:grid;place-items:center;font:600 12px var(--font)}
 .q.multi .opt .mk{border-radius:8px}
@@ -1897,6 +1905,8 @@ html[data-motion="off"] .k-tree-draw{stroke-dasharray:none}
   .kd-nbtn{min-width:40px}
   .ka-text{font-size:16px;line-height:1.7}
   .ka-text.serif{font-size:17px}
+  .opt{gap:10px;padding:11px 12px;font-size:15.5px;line-height:1.48}
+  .opt .m{font-size:.86em}
 }
 /* @kit-end */
 /* metro map: dashed transfer between map blocks on narrow screens */
@@ -2191,7 +2201,7 @@ details.depth pre{max-width:100%;overflow-x:auto}
   .optsheet .op-theme.segc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 }
 [hidden]{display:none!important}
-.ch-foot:empty,.k-use:empty,.k-hud:empty,.k-legend:empty,.k-tabs:empty,.k-flow-equiv:empty,.k-dp-eq:empty,.k-dp-split:empty,.k-dp-roll:empty,.k-sat-bar:empty,.k-net-parens:empty,.k-tree-board:empty,.k-trim-body:empty,.ctl:empty,.viz-cap:empty,.mc-fb:empty,.ex-vpanel:empty,.tally:empty,.readout:empty{display:none!important}
+.ch-foot:empty,.k-use:empty,.k-hud:empty,.k-readout:empty,.k-legend:empty,.k-tabs:empty,.k-flow-equiv:empty,.k-dp-eq:empty,.k-dp-split:empty,.k-dp-roll:empty,.k-sat-bar:empty,.k-net-parens:empty,.k-tree-board:empty,.k-trim-body:empty,.ctl:empty,.viz-cap:empty,.mc-fb:empty,.ex-vpanel:empty,.tally:empty,.readout:empty{display:none!important}
 
 /* =====================================================================
    TIMMY'S TOUCH (TDL v2.0) — Gruvbox Phosphor Charcoal & 1px CAD Chassis
