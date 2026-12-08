@@ -48,17 +48,22 @@ const gr=(id,top,bot)=>`<linearGradient id="g-${id}" x1="0" y1="0" x2="0" y2="1"
 document.body.insertAdjacentHTML("afterbegin",`<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>${gr("atp","#ffe45c","#ffc300")}${gr("car","#d98bff","#a23fe0")}${gr("o2","#5cb2ff","#0a6fe0")}${gr("h2o","#7fe0f0","#22a8c8")}${gr("co2","#b8b8bd","#7c7c82")}${gr("glu","#ff7a96","#f0234f")}${Object.entries((window.GUIDE&&GUIDE.lines)||{}).map(([k,l])=>l.grad?gr("p"+k,l.grad[0],l.grad[1]):"").join("")}${gr("leaf","#5fe07e","#1fa346")}${gr("leaf2","#34c759","#17803a")}${gr("soil","#8f6542","#5e3e26")}${gr("seed","#f2d6a4","#cfa86b")}${gr("light","#fff27a","#ffcc00")}</defs></svg>`);
 /* ---------- theme (Auto follows the device; Light/Dark override it) ---------- */
 let theme = store.get("theme","auto");
-function applyTheme(t){theme=t;store.set("theme",t);if(t==="auto")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);
-  $$(".seg-theme button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===t)))}
+function applyTheme(t){
+  root.classList.add("timmy-no-transitions");
+  theme=t;store.set("theme",t);if(t==="auto")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);
+  $$(".seg-theme button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===t)));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove("timmy-no-transitions")));
+}
 /* ---------- language (en / id) ---------- */
 const I18N={
-  en:{opt:"Options",done:"Done",mode:"Reading mode",scroll:"Scroll page",explain:"Explainer",
+  en:{opt:"Options",done:"Done",op_view:"View & theme",op_study:"Study aids",op_disp:"Display",mode:"Reading mode",scroll:"Scroll page",explain:"Explainer",
     mode_ex:"One bite at a time, visual-first. Tap Next to move on.",
     mode_sc:"The whole guide on one page. Scroll at your own pace.",
     app:"Appearance",app_d:"Auto matches your device's light or dark setting.",auto:"Auto",light:"Light",dark:"Dark",timmy:"Timmy",
     anim:"Animations",anim_d:"Moving parts in the visuals. Turn off to keep everything still.",
     depth:"Exam Depth",depth_d:"Show Exam Depth drawers and Go Deeper screens.",
     checks:"Quick checks",checks_d:"Show in-station ADHD micro-checks, drills & tap-to-predict questions.",
+    compact:"Compact explanations",compact_d:"Terse, dense layout. Removes in-station small quizzes.",
     focus_dim:"Focus dim",focus_dim_d:"Soften surrounding blocks in Scroll mode so one idea stands out.",
     tts_rate:"Read-aloud speed",tts_rate_d:"Adjust spoken read-aloud pace.",
     listen:"Listen",stop_listen:"Stop",
@@ -78,13 +83,14 @@ const I18N={
     full_scr:"Full screen",free:"Or try it yourself",
     how:"How",why:"Why",hide:"Hide",rule:"Rule",watch_out:"Watch out",replay:"Replay",
     all:"All",diff_only:"Differences",tap_inspect:"Hover or tap any part to see what it does.",what_does:"Role & purpose"},
-  id:{opt:"Opsi",done:"Selesai",mode:"Mode baca",scroll:"Gulir halaman",explain:"Penjelas",
+  id:{opt:"Opsi",done:"Selesai",op_view:"Tampilan & tema",op_study:"Alat belajar",op_disp:"Layar",mode:"Mode baca",scroll:"Gulir halaman",explain:"Penjelas",
     mode_ex:"Satu langkah tiap layar, fokus visual. Ketuk Lanjut.",
     mode_sc:"Seluruh panduan dalam satu halaman. Gulir sesuai ritme Anda.",
     app:"Tampilan",app_d:"Otomatis mengikuti tema terang atau gelap perangkat.",auto:"Otomatis",light:"Terang",dark:"Gelap",timmy:"Timmy",
     anim:"Animasi",anim_d:"Gerakan pada visual. Matikan agar tetap diam.",
     depth:"Kedalaman Ujian",depth_d:"Tampilkan laci Kedalaman Ujian dan layar Bahas Lebih Dalam.",
     checks:"Latihan singkat",checks_d:"Tampilkan latihan singkat ADHD, drill & pertanyaan prediksi di tiap stasiun.",
+    compact:"Penjelasan ringkas",compact_d:"Tata letak padat dan singkat. Menghapus kuis kecil di dalam stasiun.",
     focus_dim:"Mode fokus",focus_dim_d:"Redupkan blok lain di mode Gulir agar satu ide menonjol.",
     tts_rate:"Kecepatan suara",tts_rate_d:"Atur kecepatan baca lantang.",
     listen:"Dengarkan",stop_listen:"Berhenti",
@@ -128,14 +134,53 @@ let depthOn=store.get("depth","off")==="on";
 function applyDepth(on){
   depthOn=!!on;store.set("depth",depthOn?"on":"off");root.dataset.depth=depthOn?"on":"off";
   $$(".btn-depth").forEach(b=>b.setAttribute("aria-checked",String(depthOn)));
-  $$("details.depth").forEach(d=>{d.open=depthOn});
+  $$("details.depth").forEach(d=>{d._anim?.cancel();d._bAnim?.cancel();d._anim=d._bAnim=null;delete d.dataset.anim;d.open=depthOn});
   document.dispatchEvent(new CustomEvent("depthchange",{detail:depthOn}));
 }
+document.addEventListener("click",e=>{
+  const sum=e.target.closest?.("details.depth > summary");if(!sum||e.target.closest("a,button,input,select,textarea"))return;
+  if(!motionOn()||reduce)return;
+  e.preventDefault();
+  const d=sum.parentElement,body=$(".depth-body",d),ease="cubic-bezier(0.23,1,0.32,1)";
+  const closing=d.open&&d.dataset.anim!=="close";
+  d._anim?.cancel();d._bAnim?.cancel();d._anim=d._bAnim=null;
+  if(!closing){
+    const startH=d.offsetHeight;d.open=true;d.dataset.anim="open";
+    d.dispatchEvent(new CustomEvent("depthanimstart",{bubbles:true}));
+    const endH=d.offsetHeight;
+    if(endH<=startH+2){delete d.dataset.anim;return}
+    const dur=Math.round(Math.min(320,Math.max(200,180+(endH-startH)*.16)));
+    d._anim=d.animate([{height:startH+"px"},{height:endH+"px"}],{duration:dur,easing:ease});
+    if(body)d._bAnim=body.animate([{opacity:0,transform:"translateY(-6px)"},{opacity:1,transform:"none"}],{duration:dur,easing:ease});
+    d._anim.onfinish=()=>{if(d.dataset.anim==="open"){delete d.dataset.anim;d._anim=d._bAnim=null;d.dispatchEvent(new CustomEvent("depthanimend",{bubbles:true}))}};
+    d._anim.oncancel=()=>{d._anim=d._bAnim=null};
+  }else{
+    const startH=d.offsetHeight,endH=sum.offsetHeight+(d.offsetHeight-d.clientHeight);
+    d.dataset.anim="close";
+    const dur=Math.round(Math.min(260,Math.max(180,160+(startH-endH)*.14)));
+    d._anim=d.animate([{height:startH+"px"},{height:endH+"px"}],{duration:dur,easing:ease});
+    if(body)d._bAnim=body.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-4px)"}],{duration:Math.round(dur*.8),easing:ease});
+    d._anim.onfinish=()=>{if(d.dataset.anim==="close"){d.open=false;delete d.dataset.anim;d._anim=d._bAnim=null;d.dispatchEvent(new CustomEvent("depthanimend",{bubbles:true}))}};
+    d._anim.oncancel=()=>{d._anim=d._bAnim=null};
+  }
+});
 let checksOn=store.get("checks","on")!=="off";
 function applyChecks(on){
   checksOn=!!on;store.set("checks",checksOn?"on":"off");root.dataset.checks=checksOn?"on":"off";
   $$(".btn-checks").forEach(b=>b.setAttribute("aria-checked",String(checksOn)));
   document.dispatchEvent(new CustomEvent("checkschange",{detail:checksOn}));
+}
+let compactOn=store.get("compact","off")==="on";
+let preCompactChecks=store.get("preCompactChecks",true);
+function applyCompact(on,init){
+  const next=!!on;
+  if(!init&&next&&!compactOn){preCompactChecks=checksOn;store.set("preCompactChecks",preCompactChecks)}
+  compactOn=next;store.set("compact",compactOn?"on":"off");root.dataset.compact=compactOn?"on":"off";
+  $$(".btn-compact").forEach(b=>b.setAttribute("aria-checked",String(compactOn)));
+  $$(".btn-checks").forEach(b=>{b.disabled=compactOn;b.setAttribute("aria-disabled",String(compactOn));b.title=compactOn?"Off while Compact explanations is on":"Show or hide ADHD quick checks"});
+  if(compactOn&&checksOn)applyChecks(false);
+  else if(!init&&!compactOn&&preCompactChecks&&!checksOn)applyChecks(true);
+  document.dispatchEvent(new CustomEvent("compactchange",{detail:compactOn}));
 }
 let focusDim=!!store.get("focusDim",false);
 function updateFocusDim(){
@@ -168,6 +213,7 @@ function buildSpeakQueue(container){
   const picks=[];
   raw.forEach(el=>{
     if(el.closest("[hidden],.traps,.cp-list,details.depth:not([open])"))return;
+    if((!checksOn||compactOn)&&el.closest(".mcheck,.drill,.predict"))return;
     if(picks.some(p=>p.contains(el)||el.contains(p)))return;
     const txt=cleanSpeakText(el);if(txt)picks.push([el,txt]);
   });
@@ -230,7 +276,7 @@ top.innerHTML=`<div class="topbar-in glass">
    <button type="button" data-t="auto" title="Follow my device" aria-label="Appearance: follow my device">${ic("auto")}<span class="lbl">Auto</span></button>
    <button type="button" data-t="light" title="Light" aria-label="Appearance: light">${ic("sun")}<span class="lbl">Light</span></button>
    <button type="button" data-t="dark" title="Dark" aria-label="Appearance: dark">${ic("moon")}<span class="lbl">Dark</span></button>
-   <button type="button" data-t="timmy" title="Timmy's Touch (Gruvbox CAD)" aria-label="Appearance: Timmy's Touch">${ic("timmy")}<span class="lbl">Timmy</span></button>
+   <button type="button" data-t="timmy" title="Timmy's Touch (Gruvbox Phosphor)" aria-label="Appearance: Timmy's Touch">${ic("timmy")}<span class="lbl">Timmy</span></button>
  </div>
  <button class="tb-opt" type="button" aria-haspopup="dialog">${ic("sliders")}<span>Options</span></button></div>`;
 main.prepend(top);
@@ -239,7 +285,7 @@ if(store.get("side","shown")==="hidden")root.classList.add("side-hidden");
 if(!matchMedia("(min-width:1100px)").matches) $(".btn-side",top).hidden=true;
 matchMedia("(min-width:1100px)").addEventListener?.("change",e=>{$(".btn-side",top).hidden=!e.matches});
 $(".btn-depth",top).addEventListener("click",()=>applyDepth(!depthOn));
-$(".btn-checks",top).addEventListener("click",()=>applyChecks(!checksOn));
+$(".btn-checks",top).addEventListener("click",()=>{if(!compactOn)applyChecks(!checksOn)});
 $(".btn-motion",top).addEventListener("click",()=>applyMotion(motionOn()?"off":"on"));
 const TH=["auto","light","dark","timmy"],compactBar=matchMedia("(max-width:600px)");
 $$(".seg-theme button",top).forEach(b=>b.addEventListener("click",()=>{
@@ -276,7 +322,7 @@ scrim.addEventListener("click",()=>openSheet(false));
 $(".sheet-done",sheet).addEventListener("click",()=>openSheet(false));
 /* swipe a sheet down by its top area to close it */
 function dragClose(panel,close){let y0=null,dy=0;
-  panel.addEventListener("touchstart",e=>{if(!e.target.closest(".grab,.side-head,.op-head")||e.target.closest("button"))return;y0=e.touches[0].clientY;dy=0;panel.style.transition="none"},{passive:true});
+  panel.addEventListener("touchstart",e=>{if(!e.target.closest(".grab,.side-head,.op-top,.op-head")||e.target.closest("button"))return;y0=e.touches[0].clientY;dy=0;panel.style.transition="none"},{passive:true});
   panel.addEventListener("touchmove",e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);panel.style.transform=`translateY(${dy}px)`},{passive:true});
   const end=()=>{if(y0==null)return;panel.style.transition="";panel.style.transform="";if(dy>80)close();y0=null};
   panel.addEventListener("touchend",end);panel.addEventListener("touchcancel",end)}
@@ -287,29 +333,41 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")openSheet(false)});
 /* ---------- options: every setting, labelled and explained (phones, and the explainer) ---------- */
 const optScrim=h("div",{class:"sheet-scrim op-scrim"});
 const opt=h("div",{class:"optsheet",role:"dialog","aria-modal":"true","aria-label":"Options"});
-opt.innerHTML=`<div class="grab" aria-hidden="true"></div><div class="op-head"><b data-tr="opt">${t("opt")}</b><button class="op-done" type="button" data-tr="done">${t("done")}</button></div>
- <div class="op-list">
-  <div class="op-item"><div class="op-l"><b data-tr="mode">${t("mode")}</b><span class="op-md"></span></div>
-   <div class="segc op-mode" role="group" aria-label="Reading mode"><button type="button" data-m="scroll" data-tr="scroll">${t("scroll")}</button><button type="button" data-m="explain" data-tr="explain">${t("explain")}</button></div></div>
-  <div class="op-item"><div class="op-l"><b data-tr="app">${t("app")}</b><span data-tr="app_d">${t("app_d")}</span></div>
-   <div class="segc op-theme seg-theme" role="group" aria-label="Appearance"><button type="button" data-t="auto">${ic("auto")} <span data-tr="auto">${t("auto")}</span></button><button type="button" data-t="light">${ic("sun")} <span data-tr="light">${t("light")}</span></button><button type="button" data-t="dark">${ic("moon")} <span data-tr="dark">${t("dark")}</span></button><button type="button" data-t="timmy">${ic("timmy")} <span data-tr="timmy">${t("timmy")}</span></button></div></div>
-  <div class="op-item"><div class="op-l"><b data-tr="lang">${t("lang")}</b><span class="op-ld" data-tr="lang_d">${t("lang_d")}</span></div>
-   <div class="segc op-lang" role="group" aria-label="Language"><button type="button" data-l="en">English</button><button type="button" data-l="id">Indonesia</button></div></div>
-  <div class="op-item op-inline"><div class="op-l"><b data-tr="depth">${t("depth")}</b><span data-tr="depth_d">${t("depth_d")}</span></div>
-   <button class="switch btn-depth" type="button" role="switch" aria-label="Exam Depth"><span class="tr"></span></button></div>
-  <div class="op-item op-inline"><div class="op-l"><b data-tr="checks">${t("checks")}</b><span data-tr="checks_d">${t("checks_d")}</span></div>
-   <button class="switch btn-checks" type="button" role="switch" aria-label="Quick checks"><span class="tr"></span></button></div>
-  <div class="op-item op-inline"><div class="op-l"><b data-tr="focus_dim">${t("focus_dim")}</b><span data-tr="focus_dim_d">${t("focus_dim_d")}</span></div>
-   <button class="switch btn-focus" type="button" role="switch" aria-label="Focus dim"><span class="tr"></span></button></div>
-  <div class="op-item op-tts"${ttsSupported?"":" hidden"}><div class="op-l"><b data-tr="tts_rate">${t("tts_rate")}</b><span data-tr="tts_rate_d">${t("tts_rate_d")}</span></div>
-   <div class="segc op-tts-rate" role="group" aria-label="Read-aloud speed"><button type="button" data-r="1">1×</button><button type="button" data-r="1.25">1.25×</button><button type="button" data-r="1.5">1.5×</button></div></div>
-  <div class="op-item op-inline"><div class="op-l"><b data-tr="anim">${t("anim")}</b><span data-tr="anim_d">${t("anim_d")}</span></div>
-   <button class="switch btn-motion" type="button" role="switch" aria-label="Animations"><span class="tr"></span></button></div>
-  <div class="op-item op-inline"><div class="op-l"><b data-tr="font">${t("font")}</b><span data-tr="font_d">${t("font_d")}</span></div>
-   <button class="vbtn op-font" type="button" data-tr="choose">${t("choose")}</button></div>
- </div>
- <p class="op-by">by @Dvenmc</p>`;
+opt.innerHTML=`<div class="op-top"><div class="grab" aria-hidden="true"></div><div class="op-head"><b data-tr="opt">${t("opt")}</b><button class="op-done" type="button" data-tr="done">${t("done")}</button></div></div>
+ <div class="op-body">
+  <div class="op-list">
+   <section class="op-sec" aria-label="View and theme"><div class="op-sec-h" data-tr="op_view">${t("op_view")}</div><div class="op-card">
+    <div class="op-item"><div class="op-l"><b data-tr="mode">${t("mode")}</b><span class="op-md"></span></div>
+     <div class="segc op-mode" role="group" aria-label="Reading mode"><button type="button" data-m="scroll" data-tr="scroll">${t("scroll")}</button><button type="button" data-m="explain" data-tr="explain">${t("explain")}</button></div></div>
+    <div class="op-item"><div class="op-l"><b data-tr="app">${t("app")}</b><span data-tr="app_d">${t("app_d")}</span></div>
+     <div class="segc op-theme seg-theme" role="group" aria-label="Appearance"><button type="button" data-t="auto">${ic("auto")} <span data-tr="auto">${t("auto")}</span></button><button type="button" data-t="light">${ic("sun")} <span data-tr="light">${t("light")}</span></button><button type="button" data-t="dark">${ic("moon")} <span data-tr="dark">${t("dark")}</span></button><button type="button" data-t="timmy">${ic("timmy")} <span data-tr="timmy">${t("timmy")}</span></button></div></div>
+    <div class="op-item"><div class="op-l"><b data-tr="lang">${t("lang")}</b><span class="op-ld" data-tr="lang_d">${t("lang_d")}</span></div>
+     <div class="segc op-lang" role="group" aria-label="Language"><button type="button" data-l="en">English</button><button type="button" data-l="id">Indonesia</button></div></div>
+   </div></section>
+   <section class="op-sec" aria-label="Study aids"><div class="op-sec-h" data-tr="op_study">${t("op_study")}</div><div class="op-card">
+    <div class="op-item op-inline"><div class="op-l"><b data-tr="depth">${t("depth")}</b><span data-tr="depth_d">${t("depth_d")}</span></div>
+     <button class="switch btn-depth" type="button" role="switch" aria-label="Exam Depth"><span class="tr"></span></button></div>
+    <div class="op-item op-inline"><div class="op-l"><b data-tr="checks">${t("checks")}</b><span data-tr="checks_d">${t("checks_d")}</span></div>
+     <button class="switch btn-checks" type="button" role="switch" aria-label="Quick checks"><span class="tr"></span></button></div>
+    <div class="op-item op-inline"><div class="op-l"><b data-tr="compact">${t("compact")}</b><span data-tr="compact_d">${t("compact_d")}</span></div>
+     <button class="switch btn-compact" type="button" role="switch" aria-label="Compact explanations"><span class="tr"></span></button></div>
+    <div class="op-item op-inline"><div class="op-l"><b data-tr="focus_dim">${t("focus_dim")}</b><span data-tr="focus_dim_d">${t("focus_dim_d")}</span></div>
+     <button class="switch btn-focus" type="button" role="switch" aria-label="Focus dim"><span class="tr"></span></button></div>
+    <div class="op-item op-tts"${ttsSupported?"":" hidden"}><div class="op-l"><b data-tr="tts_rate">${t("tts_rate")}</b><span data-tr="tts_rate_d">${t("tts_rate_d")}</span></div>
+     <div class="segc op-tts-rate" role="group" aria-label="Read-aloud speed"><button type="button" data-r="1">1×</button><button type="button" data-r="1.25">1.25×</button><button type="button" data-r="1.5">1.5×</button></div></div>
+   </div></section>
+   <section class="op-sec" aria-label="Display"><div class="op-sec-h" data-tr="op_disp">${t("op_disp")}</div><div class="op-card">
+    <div class="op-item op-inline"><div class="op-l"><b data-tr="anim">${t("anim")}</b><span data-tr="anim_d">${t("anim_d")}</span></div>
+     <button class="switch btn-motion" type="button" role="switch" aria-label="Animations"><span class="tr"></span></button></div>
+    <div class="op-item op-inline"><div class="op-l"><b data-tr="font">${t("font")}</b><span data-tr="font_d">${t("font_d")}</span></div>
+     <button class="vbtn op-font" type="button" data-tr="choose">${t("choose")}</button></div>
+   </div></section>
+  </div>
+  <p class="op-by">by @Dvenmc &amp; @timsurreal</p>
+ </div>`;
 document.body.append(optScrim,opt);
+const optBody=$(".op-body",opt);
+optBody.addEventListener("scroll",()=>opt.classList.toggle("is-scrolled",optBody.scrollTop>4),{passive:true});
 const isEx=()=>root.classList.contains("mode-ex");
 function paintOpt(){$$(".op-mode button",opt).forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.m==="explain")===isEx())));
   $(".op-md",opt).textContent=t(isEx()?"mode_ex":"mode_sc");
@@ -317,13 +375,14 @@ function paintOpt(){$$(".op-mode button",opt).forEach(b=>b.setAttribute("aria-pr
   $$(".op-lang button",opt).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===lang)));
   $$(".op-tts-rate button",opt).forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.r===ttsRate)));
   $$(".btn-depth",opt).forEach(b=>b.setAttribute("aria-checked",String(depthOn)));
-  $$(".btn-checks",opt).forEach(b=>b.setAttribute("aria-checked",String(checksOn)));
+  $$(".btn-checks",opt).forEach(b=>{b.setAttribute("aria-checked",String(checksOn));b.disabled=compactOn;b.setAttribute("aria-disabled",String(compactOn))});
+  $$(".btn-compact",opt).forEach(b=>b.setAttribute("aria-checked",String(compactOn)));
   $$(".btn-focus",opt).forEach(b=>b.setAttribute("aria-checked",String(focusDim)));
   $$("[data-tr]",opt).forEach(el=>{el.textContent=t(el.dataset.tr)});
   const hasOff=!!window.GUIDE_I18N||$$("[data-id]").length>0;
   $(".op-ld",opt).textContent=t(hasOff?"lang_d_local":"lang_d")}
 let lastOptFocus=null;
-function openOptions(o){const was=opt.classList.contains("open");if(o){if(!was)lastOptFocus=document.activeElement;paintOpt()}opt.classList.toggle("open",o);optScrim.classList.toggle("open",o);if(o)$(".op-done",opt).focus({preventScroll:true});else if(was&&lastOptFocus&&lastOptFocus.isConnected){lastOptFocus.focus({preventScroll:true});lastOptFocus=null}}
+function openOptions(o){const was=opt.classList.contains("open");if(o){if(!was)lastOptFocus=document.activeElement;paintOpt();optBody.scrollTop=0;opt.classList.remove("is-scrolled")}opt.classList.toggle("open",o);optScrim.classList.toggle("open",o);if(o)$(".op-done",opt).focus({preventScroll:true});else if(was&&lastOptFocus&&lastOptFocus.isConnected){lastOptFocus.focus({preventScroll:true});lastOptFocus=null}}
 $(".tb-opt",top).addEventListener("click",()=>openOptions(true));
 $(".op-done",opt).addEventListener("click",()=>openOptions(false));
 optScrim.addEventListener("click",()=>openOptions(false));
@@ -334,7 +393,8 @@ $$(".op-mode button",opt).forEach(b=>b.addEventListener("click",()=>{const X=win
 $$(".op-theme button",opt).forEach(b=>b.addEventListener("click",()=>{applyTheme(b.dataset.t);paintOpt()}));
 $$(".op-lang button",opt).forEach(b=>b.addEventListener("click",()=>{applyLang(b.dataset.l);paintOpt()}));
 $(".btn-depth",opt).addEventListener("click",()=>{applyDepth(!depthOn);paintOpt()});
-$(".btn-checks",opt).addEventListener("click",()=>{applyChecks(!checksOn);paintOpt()});
+$(".btn-checks",opt).addEventListener("click",()=>{if(!compactOn){applyChecks(!checksOn);paintOpt()}});
+$(".btn-compact",opt).addEventListener("click",()=>{applyCompact(!compactOn);paintOpt()});
 $(".btn-focus",opt).addEventListener("click",()=>{applyFocusDim(!focusDim);paintOpt()});
 $$(".op-tts-rate button",opt).forEach(b=>b.addEventListener("click",()=>{ttsRate=+b.dataset.r||1;store.set("ttsRate",ttsRate);paintOpt()}));
 $(".btn-motion",opt).addEventListener("click",()=>applyMotion(motionOn()?"off":"on"));
@@ -1017,7 +1077,7 @@ phoneMQ.addEventListener?.("change",fitAll);window.addEventListener("orientation
 document.addEventListener("visualstep",e=>{const s=e.target.querySelector?.(".viz-stage svg");if(s&&(!s.closest(".kit")||s.closest(".kit-diagram"))){fitSvgText(s);setTimeout(()=>fitSvgText(s),700)}});
 
 /* ---------- boot ---------- */
-applyTheme(theme);applyMotion(motion);applyDepth(depthOn);applyChecks(checksOn);applyFocusDim(focusDim);paintProgress();swipeHints();
+applyTheme(theme);applyMotion(motion);applyDepth(depthOn);applyChecks(checksOn);applyCompact(compactOn,true);applyFocusDim(focusDim);paintProgress();swipeHints();
 $$("input[type=range]").forEach(rangeFill);
 /* gentle settle-in for content blocks (always visible; only position eases) */
 const rvo=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");rvo.unobserve(e.target)}}),{rootMargin:"0px 0px -6% 0px"});
@@ -1483,6 +1543,6 @@ function applyLang(l){
 if(lang!==origLang)requestAnimationFrame(()=>applyLang(lang));
 
 window.Engine={$,$$,h,ic,store,flow,stepper,segc,segSet,rangeFill,sorter,drills:DRILLS,watch,tickers,motionOn,markDone:id=>Engine_markDone(id),isDone:id=>done.has(id),visible,
-  openSheet,openOptions,applyTheme,getTheme:()=>theme,applyMotion,applyDepth,applyChecks,getDepth:()=>depthOn,getChecks:()=>checksOn,applyFocusDim,speakScope,stopSpeak,ttsSupported,addWeak,clearWeak,applyLang,getLang:()=>lang,t,showToast,lineVars,chapters,parts,counted,fitAll,paintProgress,phoneMQ,math:formatMath,alignMath,renderInlineMath,ROLE_MAP,roleColor};
+  openSheet,openOptions,applyTheme,getTheme:()=>theme,applyMotion,applyDepth,applyChecks,applyCompact,getDepth:()=>depthOn,getChecks:()=>checksOn,getCompact:()=>compactOn,applyFocusDim,speakScope,stopSpeak,ttsSupported,addWeak,clearWeak,applyLang,getLang:()=>lang,t,showToast,lineVars,chapters,parts,counted,fitAll,paintProgress,phoneMQ,math:formatMath,alignMath,renderInlineMath,ROLE_MAP,roleColor};
 document.dispatchEvent(new Event("engine-ready"));
 })();

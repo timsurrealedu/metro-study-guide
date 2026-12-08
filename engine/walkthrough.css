@@ -45,3 +45,8 @@
 .kw-mstage{overflow:auto;display:flex;flex-direction:column;gap:8px}
 .kw-mstage svg{width:100%;height:auto;max-height:82vh;border-radius:8px}
 @media (max-width:600px){.kw-bar{padding:5px 8px;flex-wrap:wrap;gap:6px}.kw-tag{display:none}.kw-btn{min-height:36px;padding:6px 9px;font-size:11.5px}.kw-zbtn{min-width:36px}.kw-copy{min-height:36px;padding:6px 10px}}
+:root[data-theme="timmy"] :is(.kw-bar,.kw-cmd,.kw-hot){background:#282419;border-color:#8c7d65;border-radius:0}
+:root[data-theme="timmy"] .kw-btn{border-color:#8c7d65;border-radius:2px;color:#ebdbb2}
+:root[data-theme="timmy"] .kw-btn[aria-pressed="true"],:root[data-theme="timmy"] .kw-copy{background:#fabd2f;color:#171512;border-color:#fabd2f;border-radius:2px}
+:root[data-theme="timmy"] .kw-mbox{background:#201d19;border:2px solid #8c7d65;border-top:4px solid #e86a2c;border-radius:4px}
+:root[data-theme="timmy"] .kw-cmd code{color:#fabd2f}

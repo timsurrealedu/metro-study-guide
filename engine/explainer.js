@@ -65,7 +65,9 @@ function keep(n){if(!home.has(n)){const ph=document.createComment("ex");n.before
 function build(){
   const S=[];const add=s=>{s.nodes.forEach(keep);S.push(s)};
   const depthOn=!E.getDepth||E.getDepth();
-  const checksOn=!E.getChecks||E.getChecks();
+  const compactOn=!!(E.getCompact&&E.getCompact());
+  const checksOn=(!E.getChecks||E.getChecks())&&!compactOn;
+  const chunkMax=compactOn?820:CH;
   const isHiddenKid=b=>(!depthOn&&b.matches("details.depth"))||(!checksOn&&b.matches(".mcheck,.drill,.predict"));
   const hero=$(".hero-card"),ov=$(".overview");
   if(hero)add({kind:"hero",group:"start",nodes:[hero],text:[],part:null,ch:null,label:G.title});
@@ -117,8 +119,8 @@ function build(){
             if(quiz)sc("Test yourself",[quiz]);cur=null});return}
           keep(b);
           if(isAside(b)&&cur){cur.nodes.push(b);cur.media++;return}
-          if(isText(b)){if(!cur||cur.media||(cur.text.length&&cur.chars+len(b)>CH))start();cur.nodes.push(b);cur.text.push(b);cur.chars+=len(b)}
-          else if(b.matches(".callout")){if(!cur||(cur.media&&!cur.calls)||cur.calls>=2||(cur.calls&&cur.chars+len(b)>CH*1.1))start();cur.nodes.push(b);cur.media++;cur.calls++;cur.chars+=len(b)}
+          if(isText(b)){if(!cur||cur.media||(cur.text.length&&cur.chars+len(b)>chunkMax))start();cur.nodes.push(b);cur.text.push(b);cur.chars+=len(b)}
+          else if(b.matches(".callout")){if(!cur||(cur.media&&!cur.calls)||cur.calls>=2||(cur.calls&&cur.chars+len(b)>chunkMax*1.1))start();cur.nodes.push(b);cur.media++;cur.calls++;cur.chars+=len(b)}
           else{if(!cur||cur.media)start();cur.nodes.push(b);cur.media++}});
       });
     });
@@ -271,7 +273,7 @@ function refit(keep,anchorEl){
     if(txt.scrollHeight>H){const z=H/txt.scrollHeight;if(!depthOpen&&z>=.8)txt.style.zoom=z.toFixed(3);else return parts()}
     return setPages([0],keep,restore)}
   const tH=wide?0:txt.offsetHeight+(txt.childNodes.length?14:0),avail=H-tH,over=()=>med.scrollHeight-avail;
-  if(depthOpen&&over()>0){
+  if(depthOpen&&(over()>0||card.scrollHeight>H)){
     if(wide){pgEl=med;med.style.height=avail+"px";med.classList.add("paged","ex-scroll-y");card.classList.add("paged");return setPages(stopsFor(avail),keep,restore)}
     return parts();
   }
@@ -373,8 +375,8 @@ card.addEventListener("drillchange",e=>setTimeout(()=>refit(true,e.target),80));
 tryBtn.addEventListener("click",()=>trySheet.hidden?openTry():closeTry());
 $(".ex-tts",ex).addEventListener("click",e=>E.speakScope&&E.speakScope(card,e.currentTarget));
 $(".ex-try-done",trySheet).addEventListener("click",()=>{closeTry();tryBtn.focus()});
-med.addEventListener("toggle",e=>requestAnimationFrame(()=>refit(true,e.target)),true);
-txt.addEventListener("toggle",e=>requestAnimationFrame(()=>refit(true,e.target)),true);
+const onDepthToggle=e=>{if(e.target?.matches?.("details.depth")){arranged=null;if(e.type==="depthanimstart")fit(true);else requestAnimationFrame(()=>fit(true))}else if(e.type==="toggle")requestAnimationFrame(()=>refit(true,e.target))};
+["toggle","depthanimstart","depthanimend"].forEach(ev=>{med.addEventListener(ev,onDepthToggle,true);txt.addEventListener(ev,onDepthToggle,true)});
 function rebuild(){
   if(!root.classList.contains("mode-ex")){screens=null;return}
   const prevS=screens&&screens[cur]?screens[cur]:null;
@@ -389,6 +391,7 @@ function rebuild(){
 }
 document.addEventListener("depthchange",rebuild);
 document.addEventListener("checkschange",rebuild);
+document.addEventListener("compactchange",rebuild);
 let rT=0;addEventListener("resize",()=>{if(!root.classList.contains("mode-ex"))return;clearTimeout(rT);rT=setTimeout(()=>fit(true),120)});
 
 /* ---------------------------------------------------------- enter / leave */
@@ -454,6 +457,7 @@ document.addEventListener("keydown",e=>{
   if(t.closest&&t.closest("input,textarea,select,[contenteditable],.viz,.segc,.q-steps,.drill"))return;
   if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();$(".ex-next",ex).click()}
   else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();back()}
+  else if((e.key==="ArrowDown"||e.key==="ArrowUp")&&pgEl&&pgEl.classList.contains("ex-scroll-y")&&pgEl.scrollHeight>pgEl.clientHeight+2){e.preventDefault();pgEl.scrollBy({top:e.key==="ArrowDown"?96:-96,behavior:E.motionOn()?"smooth":"auto"})}
   else if(e.key==="Escape"&&!trySheet.hidden){closeTry();tryBtn.focus()}});
 let sx=0,sy=0,ok=false;
 function hasHScroll(el){for(;el&&el!==stage;el=el.parentElement)if(el.scrollWidth>el.clientWidth+2)return true;return false}

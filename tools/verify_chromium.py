@@ -447,6 +447,113 @@ def main():
                     with open(os.path.join(args.shots, f"{sz}_{theme}_scroll.png"), "wb") as f:
                         f.write(base64.b64decode(shot["data"]))
 
+                # Options persistent header & attribution + Scroll-mode Exam Depth + Timmy theme
+                if (sz, theme) in (("lap", "light"), ("ph", "light")):
+                    opt_bad = cdp.eval(r"""(async function() {
+                      const sleep = ms => new Promise(r => setTimeout(r, ms));
+                      const bad = [];
+                      if (!window.Engine || !Engine.openOptions) return bad;
+                      Engine.openOptions(true);
+                      await sleep(380);
+                      const sheet = document.querySelector('.optsheet');
+                      const head = document.querySelector('.optsheet .op-head');
+                      const done = document.querySelector('.optsheet .op-done');
+                      const body = document.querySelector('.optsheet .op-body');
+                      const by = document.querySelector('.optsheet .op-by')?.textContent || '';
+                      if (!by.includes('@Dvenmc') || !by.includes('@timsurreal')) bad.push('options attribution missing @Dvenmc & @timsurreal');
+                      if (!sheet || !head || !done || !body) { bad.push('options persistent header/body missing'); Engine.openOptions(false); return bad; }
+                      const t0 = head.getBoundingClientRect().top;
+                      const d0 = done.getBoundingClientRect();
+                      body.scrollTop = body.scrollHeight;
+                      await sleep(80);
+                      const t1 = head.getBoundingClientRect().top;
+                      const sr = sheet.getBoundingClientRect();
+                      const d1 = done.getBoundingClientRect();
+                      if (Math.abs(t1 - t0) > 1.5) bad.push(`options header moved on scroll (${Math.round(t0)} -> ${Math.round(t1)})`);
+                      if (d1.top < sr.top - 1 || d1.bottom > sr.bottom + 1 || d0.height < 36) bad.push('options Done button clipped or out of bounds');
+                      Engine.openOptions(false);
+                      await sleep(160);
+                      return bad;
+                    })()""") or []
+                    for it in opt_bad:
+                        problems.append(f"{tag} {it}")
+
+                if (sz, theme) == ("lap", "light"):
+                    cmp_bad = cdp.eval(r"""(async function() {
+                      const sleep = ms => new Promise(r => setTimeout(r, ms));
+                      const bad = [];
+                      if (!window.Engine || !Engine.applyCompact) return bad;
+                      Engine.applyCompact(true);
+                      await sleep(100);
+                      if (document.documentElement.dataset.compact !== 'on') bad.push('compact=on did not set data-compact');
+                      const chk = document.querySelector('.optsheet .btn-checks');
+                      if (!chk || !chk.disabled || chk.getAttribute('aria-checked') !== 'false') bad.push('compact=on did not disable/uncheck .btn-checks');
+                      const visQ = [...document.querySelectorAll('.mcheck, .drill, .predict, .kw-hot')].filter(el => el.getBoundingClientRect().height > 0);
+                      if (visQ.length) bad.push(`compact=on still shows ${visQ.length} small quiz element(s)`);
+                      Engine.applyCompact(false);
+                      await sleep(80);
+                      if (document.documentElement.dataset.compact !== 'off') bad.push('compact=off did not clear data-compact');
+                      if (!Engine.getChecks()) bad.push('compact=off did not restore Quick checks');
+                      return bad;
+                    })()""") or []
+                    for it in cmp_bad:
+                        problems.append(f"{tag} {it}")
+
+                if (sz, theme) == ("lap", "light") and cdp.eval("document.querySelectorAll('details.depth').length > 0"):
+                    depth_sc_bad = cdp.eval(r"""(async function() {
+                      const sleep = ms => new Promise(r => setTimeout(r, ms));
+                      const bad = [];
+                      Engine.applyDepth(true);
+                      await sleep(140);
+                      for (const d of document.querySelectorAll('details.depth[open]')) {
+                        const b = d.querySelector('.depth-body');
+                        if (!b) continue;
+                        const cs = getComputedStyle(b);
+                        if (cs.overflowY !== 'auto') bad.push(`scroll-mode .depth-body overflowY=${cs.overflowY}`);
+                        if (b.scrollHeight > b.clientHeight + 20) {
+                          const p0 = b.scrollTop;
+                          b.scrollTop = Math.min(80, b.scrollHeight - b.clientHeight);
+                          if (b.scrollTop <= p0) bad.push('scroll-mode .depth-body failed to scroll');
+                        }
+                      }
+                      Engine.applyDepth(false);
+                      await sleep(80);
+                      return bad;
+                    })()""") or []
+                    for it in depth_sc_bad:
+                        problems.append(f"{tag} {it}")
+
+                if (sz, theme) in (("lap", "dark"), ("ph", "dark")):
+                    cdp.eval("Engine.applyTheme('timmy'); scrollTo(0,0);")
+                    time.sleep(0.25)
+                    bg = cdp.eval("getComputedStyle(document.body).backgroundColor")
+                    if bg != "rgb(23, 21, 18)":
+                        problems.append(f"[{sz} timmy] body background {bg} != rgb(23, 21, 18)")
+                    t_issues = cdp.eval(f"({LAYOUT_JS})({str(phone).lower()})") or []
+                    for it in t_issues:
+                        problems.append(f"[{sz} timmy] {it}")
+                    if args.shots:
+                        shot = cdp.call("Page.captureScreenshot", {"format": "png"})
+                        with open(os.path.join(args.shots, f"{sz}_timmy_scroll.png"), "wb") as f:
+                            f.write(base64.b64decode(shot["data"]))
+                        if sz == "lap":
+                            cdp.eval("Engine.openOptions(true);")
+                            time.sleep(0.28)
+                            shot = cdp.call("Page.captureScreenshot", {"format": "png"})
+                            with open(os.path.join(args.shots, "lap_timmy_opts.png"), "wb") as f:
+                                f.write(base64.b64decode(shot["data"]))
+                            cdp.eval("Engine.openOptions(false);")
+                            time.sleep(0.18)
+                            if cdp.eval("document.querySelectorAll('details.depth').length > 0"):
+                                cdp.eval("Engine.applyDepth(true); const d=document.querySelector('details.depth'); if(d)d.scrollIntoView({block:'center',behavior:'instant'});")
+                                time.sleep(0.2)
+                                shot = cdp.call("Page.captureScreenshot", {"format": "png"})
+                                with open(os.path.join(args.shots, "lap_timmy_depth.png"), "wb") as f:
+                                    f.write(base64.b64decode(shot["data"]))
+                                cdp.eval("Engine.applyDepth(false);")
+                    cdp.eval("Engine.applyTheme('auto');")
+                    time.sleep(0.15)
+
                 # Check Explainer mode (including every .viz screen for cropping/clipping)
                 ex_ok = cdp.eval("window.Explainer ? (Explainer.enter(), true) : false")
                 if ex_ok:
